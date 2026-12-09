@@ -1,16 +1,15 @@
 ---
 layout: ../../layouts/Markdown.astro
-title: Ceradoc now publishes a NewsML-G2 news feed
 date: 2026-12-09
-description: This site now emits a static NewsML-G2 feed at /news-data/newsml.xml for ingestion by the Ribose network hub.
 authors:
   - Ceradoc
+
+title: "Ceradoc: one canonical model for AsciiDoc and Markdown"
+description: "Interoperable document information, sealed — AsciiDoc and Markdown parsed into a single canonical CoreModel."
 ---
 
-# Ceradoc now publishes a NewsML-G2 news feed
+Cera is Latin for wax — the sealing wax pressed into documents to mark them authentic. Ceradoc parses AsciiDoc and Markdown into one canonical CoreModel, then presses that model into whatever output your pipeline needs.
 
-The Ceradoc website now publishes news posts alongside a static, machine-readable NewsML-G2 feed at `/news-data/newsml.xml`.
+One parser, one model, no format-specific forks: documents from different authors and tools normalize into the same canonical information, which is what makes downstream processing — validation, transformation, comparison — trustworthy.
 
-Each dated post in the blog generates a corresponding NewsML-G2 package under `/news-data/articles/` with canonical links pointing back to its URL on `https://www.ceradoc.org/blog/`.
-
-The Ribose network hub ingests this feed at build time so updates published here can be syndicated across the network with full attribution.
+Ceradoc is open source under the [ceradoc organization](https://github.com/ceradoc), with documentation and getting-started guides on this site.
