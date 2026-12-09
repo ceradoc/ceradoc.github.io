@@ -44,5 +44,9 @@ jobs:
             echo "Error: dist/index.html was not generated"
             exit 1
           fi
+          if [ ! -f "dist/news-data/newsml.xml" ]; then
+            echo "Error: dist/news-data/newsml.xml was not generated"
+            exit 1
+          fi
           echo "Site built successfully"
           find dist -type f | sort

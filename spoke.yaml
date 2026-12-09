@@ -1,0 +1,5 @@
+id: ceradoc
+name: Ceradoc
+base: https://www.ceradoc.org
+contentDir: src/pages/blog
+outDir: dist/news-data
