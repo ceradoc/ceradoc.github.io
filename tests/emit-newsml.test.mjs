@@ -91,4 +91,26 @@ describe("NewsML-G2 spoke emission", () => {
       );
     }
   });
+
+  it("excludes internal network-membership posts and serves real product launch content", () => {
+    const feedXml = readFileSync(join(OUT_DIR, "newsml.xml"), "utf8");
+    const blogIndexHtml = readFileSync(join("dist", "blog", "index.html"), "utf8");
+
+    // a. Internal network-membership post is gone from site and feed
+    assert.ok(!existsSync(join(POSTS_DIR, "2026-12-09-newsmlg2-spoke-feed.md")));
+    assert.ok(!existsSync(join("dist", "blog", "2026-12-09-newsmlg2-spoke-feed")));
+    assert.ok(!existsSync(join(OUT_DIR, "articles", "2026-12-09-newsmlg2-spoke-feed")));
+    assert.doesNotMatch(feedXml, /newsmlg2-spoke-feed/);
+    assert.doesNotMatch(blogIndexHtml, /newsmlg2-spoke-feed/);
+
+    // b. Feed's headline item is the product launch post
+    const headlines = [...feedXml.matchAll(/<headline>([^<]+)<\/headline>/g)].map((m) => m[1]);
+    assert.ok(headlines.length >= 1, "expected at least one headline in newsml.xml");
+    assert.match(headlines[0], /Ceradoc: a canonical CoreModel for AsciiDoc and Markdown/);
+
+    // c. /blog listing shows real product launch content
+    assert.doesNotMatch(blogIndexHtml, /No posts yet/);
+    assert.match(blogIndexHtml, /Ceradoc: a canonical CoreModel for AsciiDoc and Markdown/);
+    assert.match(blogIndexHtml, /\/blog\/2026-12-09-introducing-ceradoc\//);
+  });
 });
