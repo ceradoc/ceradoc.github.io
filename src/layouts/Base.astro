@@ -28,10 +28,28 @@ const links = [
     <meta name="description" content={description} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="theme-color" content="#181310" />
+    <script is:inline>
+      (function () {
+        try {
+          var stored = localStorage.getItem("theme");
+          var theme =
+            stored === "light" || stored === "dark"
+              ? stored
+              : window.matchMedia("(prefers-color-scheme: light)").matches
+                ? "light"
+                : "dark";
+          document.documentElement.setAttribute("data-theme", theme);
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) {
+            meta.setAttribute("content", theme === "light" ? "#f7f2e7" : "#181310");
+          }
+        } catch (_) {}
+      })();
+    </script>
   </head>
   <body class="bg-night text-ink antialiased">
     <header class="sticky top-0 z-40 border-b border-line bg-night/85 backdrop-blur">
-      <nav class="mx-auto flex h-14 max-w-7xl items-center justify-between px-6">
+      <nav class="mx-auto flex h-14 max-w-7xl items-center justify-between px-6" aria-label="Primary navigation">
         <a href="/" class="flex items-center gap-2" aria-label="Ceradoc home">
           <svg viewBox="0 0 32 32" class="h-6 w-6" aria-hidden="true">
             <circle cx="16" cy="16" r="14" fill="#a83226" />
@@ -40,7 +58,50 @@ const links = [
           </svg>
           <span class="font-display text-lg font-black tracking-tight">Cera<span class="text-wax">doc</span></span>
         </a>
-        <div class="flex items-center gap-6 text-sm">
+        <div class="flex items-center gap-4 text-sm">
+          <div class="hidden items-center gap-6 md:flex">
+            {
+              links.map((link) => (
+                <a href={link.href} class="text-dim hover:text-ink">
+                  {link.label}
+                </a>
+              ))
+            }
+            <a href="https://github.com/ceradoc/ceradoc" class="text-dim hover:text-ink">GitHub</a>
+          </div>
+          <button
+            id="theme-toggle"
+            type="button"
+            class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-line text-dim transition hover:border-dim hover:text-ink"
+            aria-label="Toggle color theme"
+            aria-pressed="false"
+          >
+            <svg class="h-4 w-4 hidden [[data-theme=light]_&]:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+            <svg class="h-4 w-4 block [[data-theme=light]_&]:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+          </button>
+          <button
+            id="mobile-nav-toggle"
+            type="button"
+            class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-line text-dim transition hover:border-dim hover:text-ink md:hidden"
+            aria-label="Toggle navigation menu"
+            aria-expanded="false"
+            aria-controls="mobile-nav-menu"
+          >
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="3" y1="6" x2="21" y2="6" />
+              <line x1="3" y1="12" x2="21" y2="12" />
+              <line x1="3" y1="18" x2="21" y2="18" />
+            </svg>
+          </button>
+        </div>
+      </nav>
+      <div id="mobile-nav-menu" class="hidden border-t border-line bg-night px-6 py-4 md:hidden">
+        <div class="flex flex-col gap-3 text-sm">
           {
             links.map((link) => (
               <a href={link.href} class="text-dim hover:text-ink">
@@ -50,7 +111,7 @@ const links = [
           }
           <a href="https://github.com/ceradoc/ceradoc" class="text-dim hover:text-ink">GitHub</a>
         </div>
-      </nav>
+      </div>
     </header>
     <main>
       <slot />
@@ -63,7 +124,7 @@ const links = [
       <p class="mt-2">
         <a href="https://github.com/ceradoc/ceradoc" class="text-patina hover:underline">Monorepo</a>
         <span class="mx-2">·</span>
-        <a href="https://www.ceradoc.org/ceradoc/" class="text-patina hover:underline">API documentation</a>
+        <a href="https://ceradoc.github.io/ceradoc/" class="text-patina hover:underline">API documentation</a>
         <span class="mx-2">·</span>
         <a href="https://rubygems.org/gems/ceradoc" class="text-patina hover:underline">RubyGems</a>
         <span class="mx-2">·</span>
@@ -73,6 +134,70 @@ const links = [
         <span class="mx-2">·</span>
         <a href="/terms/" class="text-patina hover:underline">Terms of Service</a>
       </p>
+      <p class="mt-4 text-xs text-dim">
+        An open source project of <a href="https://www.ribose.com" class="text-patina hover:underline">Ribose</a>
+        <span class="mx-2">·</span>
+        © {new Date().getFullYear()} Ribose
+        <span class="mx-2">·</span>
+        Content licensed under <a href="https://creativecommons.org/licenses/by/4.0/" class="text-patina hover:underline">CC BY 4.0</a>
+      </p>
     </footer>
+    <script is:inline>
+      (function () {
+        var root = document.documentElement;
+        var themeBtn = document.getElementById("theme-toggle");
+        var meta = document.querySelector('meta[name="theme-color"]');
+
+        function applyTheme(theme, persist) {
+          root.setAttribute("data-theme", theme);
+          if (meta) {
+            meta.setAttribute("content", theme === "light" ? "#f7f2e7" : "#181310");
+          }
+          if (themeBtn) {
+            themeBtn.setAttribute("aria-pressed", theme === "light" ? "true" : "false");
+          }
+          if (persist) {
+            try {
+              localStorage.setItem("theme", theme);
+            } catch (_) {}
+          }
+        }
+
+        if (themeBtn) {
+          var initial = root.getAttribute("data-theme") || "dark";
+          themeBtn.setAttribute("aria-pressed", initial === "light" ? "true" : "false");
+          themeBtn.addEventListener("click", function () {
+            var current = root.getAttribute("data-theme") === "light" ? "light" : "dark";
+            applyTheme(current === "light" ? "dark" : "light", true);
+          });
+        }
+
+        try {
+          var mq = window.matchMedia("(prefers-color-scheme: light)");
+          mq.addEventListener("change", function (e) {
+            if (!localStorage.getItem("theme")) {
+              applyTheme(e.matches ? "light" : "dark", false);
+            }
+          });
+        } catch (_) {}
+
+        var navBtn = document.getElementById("mobile-nav-toggle");
+        var navMenu = document.getElementById("mobile-nav-menu");
+        if (navBtn && navMenu) {
+          navBtn.addEventListener("click", function () {
+            var expanded = navBtn.getAttribute("aria-expanded") === "true";
+            navBtn.setAttribute("aria-expanded", expanded ? "false" : "true");
+            navMenu.classList.toggle("hidden", expanded);
+          });
+          document.addEventListener("keydown", function (e) {
+            if (e.key === "Escape" && navBtn.getAttribute("aria-expanded") === "true") {
+              navBtn.setAttribute("aria-expanded", "false");
+              navMenu.classList.add("hidden");
+              navBtn.focus();
+            }
+          });
+        }
+      })();
+    </script>
   </body>
 </html>

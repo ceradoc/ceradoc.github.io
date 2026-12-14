@@ -28,5 +28,5 @@ into any supported format. Start here:
 | `ceradoc-mirror` | ProseMirror-compatible JSON |
 
 Full API documentation lives at
-[www.ceradoc.org/ceradoc/](https://www.ceradoc.org/ceradoc/); sources at
+[ceradoc.github.io/ceradoc/](https://ceradoc.github.io/ceradoc/); sources at
 [github.com/ceradoc/ceradoc](https://github.com/ceradoc/ceradoc).
