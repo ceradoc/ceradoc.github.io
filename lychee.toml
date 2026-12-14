@@ -10,5 +10,6 @@ include_verbatim = true
 # lychee runners intermittently see transient 404s on it.
 exclude = [
   "^https://www\\.ceradoc\\.org",
+  "^https://ceradoc\\.github\\.io/ceradoc",
   "^mailto:",
 ]

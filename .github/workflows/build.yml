@@ -38,6 +38,9 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Check conformance
+        run: npm run check:conformance
+
       - name: Check output
         run: |
           if [ ! -f "dist/index.html" ]; then

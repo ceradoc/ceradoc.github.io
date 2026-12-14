@@ -1,0 +1,33 @@
+---
+import Base from "../layouts/Base.astro";
+import SealMark from "../components/SealMark.astro";
+---
+
+<Base title="Page not found — Ceradoc" description="The requested page could not be found.">
+  <section class="mx-auto max-w-2xl px-6 py-24 text-center">
+    <div class="mb-8 flex justify-center">
+      <SealMark size={120} />
+    </div>
+    <p class="font-mono text-sm uppercase tracking-widest text-wax">404</p>
+    <h1 class="mt-3 font-display text-4xl font-black tracking-tight">
+      Seal not found
+    </h1>
+    <p class="mt-4 text-dim">
+      This page does not exist or has been moved. Return to the hub or explore the documentation.
+    </p>
+    <div class="mt-8 flex flex-wrap justify-center gap-4">
+      <a
+        href="/"
+        class="rounded-lg bg-wax px-6 py-3 font-semibold text-[#ede3d0] transition hover:bg-waxdeep"
+      >
+        Back to home
+      </a>
+      <a
+        href="/guide/"
+        class="rounded-lg border border-line px-6 py-3 font-medium text-ink transition hover:border-dim"
+      >
+        Documentation
+      </a>
+    </div>
+  </section>
+</Base>
