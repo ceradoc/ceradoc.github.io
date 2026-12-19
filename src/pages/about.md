@@ -67,20 +67,31 @@ integrity and structure no matter how many formats it passes through.
 
 ## The ecosystem
 
-| Gem | Role | Layer |
-| --- | --- | --- |
-| [ceradoc](https://rubygems.org/gems/ceradoc) | CoreModel hub — the canonical model | Hub |
-| [ceradoc-adoc](https://rubygems.org/gems/ceradoc-adoc) | AsciiDoc front, compiled PARG grammar | Front |
-| [ceradoc-markdown](https://rubygems.org/gems/ceradoc-markdown) | Markdown front, compiled PARG grammar | Front |
-| [ceradoc-html](https://rubygems.org/gems/ceradoc-html) | HTML renderer | Press |
-| [ceradoc-docx](https://rubygems.org/gems/ceradoc-docx) | DOCX renderer (uniword) | Press |
-| [ceradoc-mirror](https://rubygems.org/gems/ceradoc-mirror) | ProseMirror-compatible JSON model | Press |
+Everything ships in the one [ceradoc](https://rubygems.org/gems/ceradoc) gem
+— the CoreModel hub, the AsciiDoc and Markdown fronts, the HTML and DOCX
+presses, and the ProseMirror mirror. The former per-format gem names remain
+published as deprecated compatibility shims that depend on `ceradoc`:
 
-Under the hub sit the machinery gems: [lutaml-model](https://rubygems.org/gems/lutaml-model)
-for typed serialization, [parsanol](https://rubygems.org/gems/parsanol) for
-the compiled grammar runtimes, [leptris](https://rubygems.org/gems/leptris)
-for HTML processing and [uniword](https://rubygems.org/gems/uniword) for
-OOXML.
+| Gem | Role |
+| --- | --- |
+| [ceradoc](https://rubygems.org/gems/ceradoc) | The gem — CoreModel hub, format fronts and presses |
+| [ceradoc-adoc](https://rubygems.org/gems/ceradoc-adoc) | Deprecated compatibility shim |
+| [ceradoc-markdown](https://rubygems.org/gems/ceradoc-markdown) | Deprecated compatibility shim |
+| [ceradoc-html](https://rubygems.org/gems/ceradoc-html) | Deprecated compatibility shim |
+| [ceradoc-docx](https://rubygems.org/gems/ceradoc-docx) | Deprecated compatibility shim |
+| [ceradoc-mirror](https://rubygems.org/gems/ceradoc-mirror) | Deprecated compatibility shim |
+
+Under the hub sit the machinery gems: [lutaml](https://rubygems.org/gems/lutaml)
+(formerly `lutaml-model`) for typed serialization,
+[parsanol](https://rubygems.org/gems/parsanol) for the compiled grammar
+runtimes, [leptris](https://rubygems.org/gems/leptris) for HTML processing and
+[uniword](https://rubygems.org/gems/uniword) for OOXML.
+
+The parsing core also has a Rust implementation, `ceradoc-rs`, in the
+monorepo: it executes the same sealed PARG artifacts against a model schema
+shared with the Ruby models. Its native Ruby, WASM and Python bindings are in
+progress; the AsciiDoc parse lane uses the native engine when the binding is
+built and falls back to pure Ruby otherwise.
 
 ## Use cases
 

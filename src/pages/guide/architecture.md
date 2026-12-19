@@ -1,7 +1,7 @@
 ---
 layout: ../../layouts/Markdown.astro
 title: Architecture
-description: Hub and spokes, compiled grammars, and the bidirectional translation pairs.
+description: Hub and spokes, compiled grammars, the Rust core, and the bidirectional translation pairs.
 ---
 
 # Architecture
@@ -37,6 +37,18 @@ The parsers do not hand-walk text. Each `.parg` grammar compiles to a
 checksum-sealed artifact and runs on a native engine, with a Ruby engine as
 parity reference. Differential specs hold both engines to identical output,
 and grammar-level parity specs cover a standing corpus.
+
+## The Rust core
+
+The same sealed artifacts run on a Rust core, `ceradoc-rs`, which executes
+the grammar through parsanol and applies the embedded model-bindings table
+without a Ruby runtime in the loop. The model schema is shared
+runtime-neutrally between the Ruby models, the Rust crate and the generated
+TypeScript types.
+
+The AsciiDoc parse lane routes through the native engine when its binding is
+built and falls back to the pure-Ruby lane otherwise. The crate's native
+Ruby, WASM and Python bindings are in progress.
 
 ## The harness
 
