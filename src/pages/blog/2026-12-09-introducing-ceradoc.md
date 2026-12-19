@@ -48,10 +48,10 @@ that single representation.
 ## The CoreModel
 
 The CoreModel is the hub of the architecture, and its design is that of a
-typed, format-agnostic document model built on lutaml-model, the same
-declarative modeling library that carries the Ribose network's data
-formats. Building the model on lutaml-model means the model is declared
-rather than hand-wired: attributes, types, defaults, and serialization
+typed, format-agnostic document model built on lutaml (formerly published as
+`lutaml-model`), the same declarative modeling library that carries the
+Ribose network's data formats. Building the model on lutaml means the model
+is declared rather than hand-wired: attributes, types, defaults, and serialization
 mappings are statements about the model that the library enforces, and
 every format adapter works against typed structures instead of untyped
 hashes, so a conversion error surfaces as a type error at the boundary
@@ -77,11 +77,11 @@ equality rather than as a string comparison, which is what makes the
 round-trip discipline in the section below mechanical rather than
 editorial.
 
-The model has a companion gem, ceradoc-mirror, which emits the CoreModel
-as ProseMirror-compatible JSON and YAML, so that editor applications built
-on ProseMirror — the document model underneath many web editors — can
-open, edit, and save a document's semantic content without ever touching
-the markup grammars directly.
+A mirror of the model, shipped in the core gem as `Ceradoc::Mirror`, emits
+the CoreModel as ProseMirror-compatible JSON and YAML, so that editor
+applications built on ProseMirror — the document model underneath many web
+editors — can open, edit, and save a document's semantic content without
+ever touching the markup grammars directly.
 
 ## Hub and spoke
 
@@ -106,11 +106,11 @@ native engine's speed from becoming a second, divergent definition of the
 grammar: where the two disagree, the build fails, and the disagreement is
 resolved in the grammar rather than in whichever engine noticed it.
 
-The spoke structure also disciplines the library's dependency shape. A
-consumer that only reads AsciiDoc installs the AsciiDoc spoke; a consumer
-that only writes DOCX installs the DOCX spoke; the hub arrives as their
-common dependency. No spoke depends on another spoke, because no format
-meets another format — every format meets the model.
+The spoke structure also disciplines the library's architecture: no spoke
+depends on another spoke, because no format meets another format — every
+format meets the model. The fronts and presses now ship in the one `ceradoc`
+gem; the former per-format gem names remain as deprecated compatibility
+shims that depend on it.
 
 ## The formats
 
@@ -125,10 +125,10 @@ WordprocessingML, and ProseMirror JSON.
 
 The project publishes its fidelity honestly, as a feature matrix rather
 than as a claim. AsciiDoc and Markdown round-trip in full in both
-directions; HTML round-trips partially; DOCX is parse-only today. The
-matrix is documentation of exactly where the seals hold and where work
-continues, and it is part of the repository, so a consumer's decision can
-rest on stated boundaries rather than on trial and error.
+directions; HTML round-trips partially; DOCX is parsed and produced through
+Uniword. The matrix is documentation of exactly where the seals hold and
+where work continues, and it is part of the repository, so a consumer's
+decision can rest on stated boundaries rather than on trial and error.
 
 The two HTML themes reflect the two consumers the outputs serve: the
 classic theme renders the document as traditional published HTML, and the
@@ -184,9 +184,9 @@ names the node that could not be represented, so an author resolves the
 construct in the source rather than discovering a silent approximation in
 the rendered standard.
 
-The editor bridge completes the pipeline around the model. Because
-ceradoc-mirror emits the CoreModel as ProseMirror-compatible JSON, an
-editor session and a publishing pipeline operate on the same
+The editor bridge completes the pipeline around the model. Because the
+mirror emits the CoreModel as ProseMirror-compatible JSON, an editor
+session and a publishing pipeline operate on the same
 representation: an editor saves through the mirror, the pipeline parses
 through a spoke, and both meet in the model — which is why the model's
 typed slots for authored identifiers and attributes matter in practice,
@@ -195,9 +195,8 @@ publisher must render.
 
 ## Usage
 
-The library is a Ruby gem suite, and the command line interface follows
-the hub-and-spoke shape. A document is converted directly between
-formats:
+The library is a Ruby gem, and the command line interface follows the
+hub-and-spoke shape. A document is converted directly between formats:
 
 ```
 ceradoc convert document.adoc -t html
@@ -206,21 +205,21 @@ ceradoc convert document.adoc -t html
 parsed into the canonical model itself, for pipelines that want to
 operate on the model:
 
-```
-ceradoc parse document.adoc --to core
+```ruby
+core = Ceradoc.parse_file("document.adoc", format: :asciidoc)
 ```
 
-and the installed formats are listed with `ceradoc formats`. The parse
-command is also the seam for custom consumers: an organization with its
-own document model can read the CoreModel — as Ruby objects or through
-the mirror's JSON — and press it into its own outputs, extending the
-architecture the way the architecture extends. The gems are
-published on RubyGems: the `ceradoc` core gem, currently at version
-3.0.13, with `ceradoc-adoc`, `ceradoc-markdown`, `ceradoc-html`,
-`ceradoc-docx`, and `ceradoc-mirror` as the format spokes and the editor
-bridge, installable individually — `gem install ceradoc-adoc ceradoc-html`
-brings the hub with them. The core library is licensed under the MIT
-license.
+and the installed formats are listed with `ceradoc formats`. The parse API
+is also the seam for custom consumers: an organization with its own
+document model can read the CoreModel — as Ruby objects or through the
+mirror's JSON — and press it into its own outputs, extending the
+architecture the way the architecture extends. Install the gem with
+`gem install ceradoc`: it brings the CoreModel hub, the AsciiDoc and
+Markdown fronts, the HTML and DOCX presses, and the ProseMirror mirror.
+The former per-format gem names — `ceradoc-adoc`, `ceradoc-markdown`,
+`ceradoc-html`, `ceradoc-docx`, and `ceradoc-mirror` — remain on RubyGems
+as deprecated compatibility shims that depend on `ceradoc`. The core
+library is licensed under the MIT license.
 
 ## History and availability
 
@@ -229,10 +228,10 @@ begins with Coradoc's first release in January 2023 and continues through
 the absorption of reverse_adoc in May 2024 into the rename that settled
 the identity in November 2026; the legacy `coradoc` gems remain frozen on
 RubyGems and the current line is the one this announcement describes. The
-monorepo under the ceradoc organization carries the six gems, the
-round-trip harness and corpus, and the examples; the documentation, the
-getting-started guide, the architecture guide, and the round-trip guide
-are published on this site.
+monorepo under the ceradoc organization carries the `ceradoc` gem, the
+compatibility shims, the Rust core, the round-trip harness and corpus, and
+the examples; the documentation, the getting-started guide, the architecture
+guide, and the round-trip guide are published on this site.
 
 Ceradoc is developed in the open under the ceradoc organization. A
 document authored in either of the two dominant lightweight markup

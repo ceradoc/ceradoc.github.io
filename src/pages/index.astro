@@ -2,30 +2,30 @@
 import Base from "../layouts/Base.astro";
 import SealMark from "../components/SealMark.astro";
 
-const gems = [
+const modules = [
   {
-    name: "ceradoc",
-    role: "The CoreModel hub — the canonical document model every format passes through",
+    name: "Ceradoc::CoreModel",
+    role: "The canonical hub — the typed document model every format passes through",
   },
   {
-    name: "ceradoc-adoc",
-    role: "AsciiDoc front — PARG grammar, parse to CoreModel, rebuild from CoreModel",
+    name: "Ceradoc::AsciiDoc",
+    role: "AsciiDoc front — compiled PARG grammar, parse to CoreModel, rebuild from CoreModel",
   },
   {
-    name: "ceradoc-markdown",
-    role: "Markdown front — PARG grammar, parse to CoreModel, rebuild from CoreModel",
+    name: "Ceradoc::Markdown",
+    role: "Markdown front — compiled PARG grammar, parse to CoreModel, rebuild from CoreModel",
   },
   {
-    name: "ceradoc-html",
-    role: "HTML renderer — the CoreModel pressed into clean, styled markup",
+    name: "Ceradoc::Html",
+    role: "HTML press — the CoreModel rendered into clean, styled markup",
   },
   {
-    name: "ceradoc-docx",
-    role: "DOCX renderer — the CoreModel pressed into WordprocessingML",
+    name: "Ceradoc::Docx",
+    role: "DOCX press — the CoreModel parsed from and pressed into WordprocessingML",
   },
   {
-    name: "ceradoc-mirror",
-    role: "ProseMirror-compatible JSON mirror of the CoreModel",
+    name: "Ceradoc::Mirror",
+    role: "ProseMirror-compatible JSON and YAML mirror of the CoreModel",
   },
 ];
 
@@ -99,6 +99,12 @@ const seals = [
           <span class="text-ink">HTML</span>, <span class="text-ink">DOCX</span>
           and <span class="text-ink">ProseMirror JSON</span>.
         </p>
+        <p class="mt-2 text-sm text-dim">
+          The same sealed grammars also run on a Rust core,
+          <code class="font-mono text-ink">ceradoc-rs</code>, when its native
+          binding is built — see
+          <a href="/guide/architecture" class="text-patina hover:underline">the architecture</a>.
+        </p>
       </div>
     </div>
   </section>
@@ -118,38 +124,44 @@ const seals = [
   </section>
 
   <section class="mx-auto max-w-5xl px-6 py-12">
-    <h2 class="font-display text-2xl font-black">The six seals</h2>
-    <p class="mt-2 text-dim">One gem per press — the hub, the two parsers, the three presses.</p>
+    <h2 class="font-display text-2xl font-black">One gem, every press</h2>
+    <p class="mt-2 text-dim">
+      Everything ships in the one <code class="font-mono text-ink">ceradoc</code>
+      gem — the hub, the two fronts and the three presses. The former per-format
+      gem names — <code class="font-mono">ceradoc-adoc</code>,
+      <code class="font-mono">ceradoc-markdown</code>,
+      <code class="font-mono">ceradoc-html</code>,
+      <code class="font-mono">ceradoc-docx</code>,
+      <code class="font-mono">ceradoc-mirror</code> — remain as deprecated
+      compatibility shims that depend on it.
+    </p>
     <div class="mt-6 grid gap-4 md:grid-cols-2">
       {
-        gems.map((gem) => (
-          <a
-            href={`https://rubygems.org/gems/${gem.name}`}
-            class="rounded-xl border border-line bg-panel p-6 transition hover:border-wax"
-          >
+        modules.map((mod) => (
+          <div class="rounded-xl border border-line bg-panel p-6">
             <div class="flex items-baseline justify-between gap-4">
-              <code class="font-mono font-semibold text-ink">{gem.name}</code>
-              <img
-                src={`https://img.shields.io/gem/v/${gem.name}`}
-                alt={`${gem.name} version`}
-                class="h-4"
-              />
+              <code class="font-mono font-semibold text-ink">{mod.name}</code>
             </div>
-            <p class="mt-2 text-sm leading-relaxed text-dim">{gem.role}</p>
-          </a>
+            <p class="mt-2 text-sm leading-relaxed text-dim">{mod.role}</p>
+          </div>
         ))
       }
     </div>
+    <p class="mt-4 text-sm text-dim">
+      <a href="https://rubygems.org/gems/ceradoc" class="text-patina hover:underline">ceradoc on RubyGems</a>
+      <span class="mx-2">·</span>
+      <a href="https://github.com/ceradoc/ceradoc" class="text-patina hover:underline">source in the monorepo</a>
+    </p>
   </section>
 
   <section class="mx-auto max-w-5xl px-6 py-12">
     <h2 class="font-display text-2xl font-black">Press one yourself</h2>
     <div class="mt-6 rounded-xl border border-line bg-panel p-6 font-mono text-sm leading-7">
-      <p><span class="text-patina">$</span> gem install ceradoc-adoc ceradoc-html</p>
-      <p><span class="text-patina">$</span> ceradoc parse document.adoc --to core</p>
+      <p><span class="text-patina">$</span> gem install ceradoc</p>
       <p><span class="text-patina">$</span> ceradoc convert document.adoc -t html</p>
+      <p><span class="text-patina">$</span> ceradoc convert document.adoc -t adoc</p>
       <p class="mt-3 text-dim">
-        # the document comes back sealed — see
+        # byte-stable round trip — see
         <a href="/guide/round-trip" class="text-patina hover:underline">the round-trip guarantee</a>
       </p>
     </div>

@@ -9,23 +9,26 @@ description: Guides for parsing, building, rendering and trusting Ceradoc.
 Ceradoc turns documents into a canonical CoreModel and presses that model
 into any supported format. Start here:
 
-1. **[Getting started](/guide/getting-started)** — install the gems, parse a
+1. **[Getting started](/guide/getting-started)** — install the gem, parse a
    document, press it into another format.
 2. **[Architecture](/guide/architecture)** — hub and spokes, compiled
-   grammars, and the bidirectional translation pairs.
+   grammars, the Rust core, and the bidirectional translation pairs.
 3. **[The round-trip guarantee](/guide/round-trip)** — what "sealed" means:
    idempotence, the corpus, and the shrinking divergence catalogue.
 
 ## The gems
 
+Everything ships in one gem, `ceradoc`: the CoreModel hub, the AsciiDoc and
+Markdown fronts, the HTML and DOCX presses, and the ProseMirror mirror.
+
 | Gem | Role |
 | --- | --- |
-| `ceradoc` | CoreModel hub — the canonical model |
-| `ceradoc-adoc` | AsciiDoc front-end |
-| `ceradoc-markdown` | Markdown front-end |
-| `ceradoc-html` | HTML renderer |
-| `ceradoc-docx` | DOCX renderer |
-| `ceradoc-mirror` | ProseMirror-compatible JSON |
+| `ceradoc` | The gem — CoreModel hub, format fronts and presses |
+| `ceradoc-adoc` | Deprecated compatibility shim — depends on `ceradoc` |
+| `ceradoc-markdown` | Deprecated compatibility shim — depends on `ceradoc` |
+| `ceradoc-html` | Deprecated compatibility shim — depends on `ceradoc` |
+| `ceradoc-docx` | Deprecated compatibility shim — depends on `ceradoc` |
+| `ceradoc-mirror` | Deprecated compatibility shim — depends on `ceradoc` |
 
 Full API documentation lives at
 [ceradoc.github.io/ceradoc/](https://ceradoc.github.io/ceradoc/); sources at

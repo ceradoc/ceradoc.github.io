@@ -1,30 +1,31 @@
 ---
 layout: ../../layouts/Markdown.astro
 title: Getting started
-description: Install the ceradoc gems, parse a document into the CoreModel, and press it into another format.
+description: Install the ceradoc gem, parse a document into the CoreModel, and press it into another format.
 ---
 
 # Getting started
 
-Ceradoc ships as small gems around one hub. The parser gems read documents
-into the CoreModel; the renderer gems press the CoreModel back out.
+Ceradoc ships as one gem around one hub. The fronts read documents into the
+CoreModel; the presses stamp it back out into any supported format. The
+former per-format gem names remain as deprecated compatibility shims that
+depend on `ceradoc`.
 
 ## Install
 
 ```sh
-gem install ceradoc-adoc      # AsciiDoc front-end
-gem install ceradoc-markdown  # Markdown front-end
-gem install ceradoc-html      # HTML renderer
-gem install ceradoc-docx      # DOCX renderer
+gem install ceradoc
 ```
 
-The `ceradoc` gem itself carries the CoreModel and arrives as a dependency.
+The `ceradoc` gem carries the CoreModel hub, the AsciiDoc and Markdown
+fronts, the HTML and DOCX presses, and the ProseMirror mirror.
+`ceradoc-adoc`, `ceradoc-markdown`, `ceradoc-html`, `ceradoc-docx` and
+`ceradoc-mirror` are kept on RubyGems as deprecated shims for existing pins.
 
 ## Parse into the CoreModel
 
 ```ruby
 require "ceradoc"
-require "ceradoc/adoc"
 
 core = Ceradoc.parse_file("document.adoc", format: :asciidoc)
 ```
@@ -37,14 +38,14 @@ it rejects loudly.
 
 ```ruby
 core.children.each do |node|
-  puts "#{node.class.name}: #{node.respond_to?(:title) ? node.title : node.flat_text[0, 60]}"
+  puts "#{node.class.name}: #{node.title || node.flat_text[0, 60]}"
 end
 ```
 
 ## Press into another format
 
 ```ruby
-html = Ceradoc.serialize(core, to: :html)  # requires ceradoc-html
+html = Ceradoc.serialize(core, to: :html)
 adoc = Ceradoc.serialize(core, to: :asciidoc)
 ```
 
