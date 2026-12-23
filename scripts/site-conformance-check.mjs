@@ -519,6 +519,16 @@ function configuredOrigin(dir, explicit) {
   return null;
 }
 
+// Subtrees served by sibling GitHub Pages deployments under the same origin
+// (for example the docs Jekyll build at /ceradoc-ruby/). They are not part of
+// this Astro site's dist/ and must not be flagged as internal filesystem
+// misses.
+const EXTERNAL_SUBTREES = ["/ceradoc-ruby/"];
+
+function isExternalSubtree(pathname) {
+  return EXTERNAL_SUBTREES.some((prefix) => pathname.startsWith(prefix));
+}
+
 function localHrefTarget(rawHref, sourceRoute, origin) {
   const href = rawHref.trim();
   if (!href || href.startsWith("#")) return null;
@@ -533,7 +543,8 @@ function localHrefTarget(rawHref, sourceRoute, origin) {
       return null;
     }
     if (!origin || url.origin !== origin) return null;
-    return { pathname: safeDecode(url.pathname) };
+    const pathname = safeDecode(url.pathname);
+    return isExternalSubtree(pathname) ? null : { pathname };
   }
   if (/^[a-z][a-z0-9+.-]*:/i.test(href)) {
     let url;
@@ -544,7 +555,8 @@ function localHrefTarget(rawHref, sourceRoute, origin) {
     }
     if (!/^https?:$/.test(url.protocol)) return null;
     if (!origin || url.origin !== origin) return null;
-    return { pathname: safeDecode(url.pathname) };
+    const pathname = safeDecode(url.pathname);
+    return isExternalSubtree(pathname) ? null : { pathname };
   }
   let url;
   try {
@@ -552,7 +564,8 @@ function localHrefTarget(rawHref, sourceRoute, origin) {
   } catch {
     return null;
   }
-  return { pathname: safeDecode(url.pathname) };
+  const pathname = safeDecode(url.pathname);
+  return isExternalSubtree(pathname) ? null : { pathname };
 }
 
 function crawlFilesystem(root, origin) {

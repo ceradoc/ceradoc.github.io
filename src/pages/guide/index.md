@@ -34,5 +34,5 @@ the `ceradoc-rs` core.
 | `ceradoc-mirror` | Deprecated compatibility shim — depends on `ceradoc` |
 
 Full API documentation lives at
-[ceradoc.github.io/ceradoc-ruby/](https://ceradoc.github.io/ceradoc-ruby/);
+[www.ceradoc.org/ceradoc-ruby/](https://www.ceradoc.org/ceradoc-ruby/);
 sources at [github.com/ceradoc/ceradoc-ruby](https://github.com/ceradoc/ceradoc-ruby).
