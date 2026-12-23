@@ -1,15 +1,15 @@
 ---
 layout: ../../layouts/Markdown.astro
 title: Getting started
-description: Install the ceradoc gem, parse a document into the CoreModel, and press it into another format.
+description: Install the ceradoc gem, parse AsciiDoc, Markdown, CHAM or LaTeX into the CoreModel, and press it into another format.
 ---
 
 # Getting started
 
-Ceradoc ships as one gem around one hub. The fronts read documents into the
-CoreModel; the presses stamp it back out into any supported format. The
-former per-format gem names remain as deprecated compatibility shims that
-depend on `ceradoc`.
+Ceradoc ships as one gem around one hub. The fronts read AsciiDoc, Markdown,
+CHAM and LaTeX into the CoreModel; the presses stamp it back out into any
+supported format. The former per-format gem names remain as deprecated
+compatibility shims that depend on `ceradoc`.
 
 ## Install
 
@@ -17,10 +17,14 @@ depend on `ceradoc`.
 gem install ceradoc
 ```
 
-The `ceradoc` gem carries the CoreModel hub, the AsciiDoc and Markdown
-fronts, the HTML and DOCX presses, and the ProseMirror mirror.
+The `ceradoc` gem carries the CoreModel hub, the AsciiDoc, Markdown, CHAM and
+LaTeX fronts, the HTML and DOCX presses, and the ProseMirror mirror.
 `ceradoc-adoc`, `ceradoc-markdown`, `ceradoc-html`, `ceradoc-docx` and
 `ceradoc-mirror` are kept on RubyGems as deprecated shims for existing pins.
+
+Native bindings are also published for Python (`pip install ceradoc`) and
+TypeScript/WebAssembly (`npm install ceradoc`); the Rust core lives in the
+[`ceradoc-rs`](https://github.com/ceradoc/ceradoc-rs) repository.
 
 ## Parse into the CoreModel
 
@@ -33,6 +37,34 @@ core = Ceradoc.parse_file("document.adoc", format: :asciidoc)
 The CoreModel is a typed tree: sections, blocks, inline elements, metadata —
 every construct a real object, not a hash bag. What the parser cannot seal,
 it rejects loudly.
+
+## Other formats
+
+```ruby
+# CHAM: one model for both cham.md and cham.adoc
+model = Ceradoc::Cham.parse_file("poem.cham.md")
+adoc_style = Ceradoc::Cham.serialize(model, representation: "adoc")
+
+# LaTeX: sealed PARG tokenizer into a typed parsing model and CoreModel
+paper = Ceradoc.parse_file("paper.tex", format: :latex)
+html = Ceradoc.serialize(paper, to: :html)
+```
+
+## Mixed formats and the graph
+
+```ruby
+require "ceradoc"
+
+core = Ceradoc.parse("include::chapter.adoc[]\n", format: :markdown)
+resolved = Ceradoc.resolve_includes(core, base_dir: "docs")
+graph = Ceradoc.information_graph(resolved, source_format: :markdown,
+                                            source_document: "index.md")
+```
+
+Include and embed directives stay as link nodes until an explicit
+resolution pass runs. Cross-format targets are dispatched through the format
+catalog, and `Ceradoc.resolve_snippets` resolves typed embedded snippets
+(for example multiple snippets in a table cell).
 
 ## Inspect
 

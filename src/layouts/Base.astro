@@ -8,7 +8,7 @@ interface Props {
 
 const {
   title,
-  description = "Ceradoc — the seal of interoperable document information. Parse AsciiDoc and Markdown, harmonize through a canonical CoreModel, and press faithful documents into any format.",
+  description = "Ceradoc — the seal of interoperable document information. Parse AsciiDoc, Markdown, CHAM and LaTeX, harmonize through a canonical CoreModel, and press faithful documents into any format.",
 } = Astro.props;
 
 const links = [
@@ -17,6 +17,18 @@ const links = [
   { href: "/blog/", label: "Blog" },
   { href: "/about", label: "About" },
 ];
+
+const currentPath = Astro.url.pathname.replace(/\/$/, "") || "/";
+const isNotFound = currentPath.endsWith("404") || currentPath.endsWith("404.html");
+const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? "https://www.ceradoc.org").href;
+
+function isActive(href: string) {
+  const target = href.replace(/\/$/, "") || "/";
+  if (target === "/guide") {
+    return currentPath.startsWith("/guide") && !currentPath.startsWith("/guide/getting-started");
+  }
+  return currentPath === target || currentPath.startsWith(`${target}/`);
+}
 ---
 
 <!doctype html>
@@ -26,6 +38,12 @@ const links = [
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    {!isNotFound && <link rel="canonical" href={canonicalUrl} />}
+    {!isNotFound && <meta property="og:title" content={title} />}
+    {!isNotFound && <meta property="og:description" content={description} />}
+    {!isNotFound && <meta property="og:type" content="website" />}
+    {!isNotFound && <meta property="og:url" content={canonicalUrl} />}
+    {!isNotFound && <meta name="twitter:card" content="summary" />}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="theme-color" content="#181310" />
     <script is:inline>
@@ -48,6 +66,12 @@ const links = [
     </script>
   </head>
   <body class="bg-night text-ink antialiased">
+    <a
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-wax focus:px-4 focus:py-2 focus:font-semibold focus:text-ink"
+    >
+      Skip to content
+    </a>
     <header class="sticky top-0 z-40 border-b border-line bg-night/85 backdrop-blur">
       <nav class="mx-auto flex h-14 max-w-7xl items-center justify-between px-6" aria-label="Primary navigation">
         <a href="/" class="flex items-center gap-2" aria-label="Ceradoc home">
@@ -62,12 +86,16 @@ const links = [
           <div class="hidden items-center gap-6 md:flex">
             {
               links.map((link) => (
-                <a href={link.href} class="text-dim hover:text-ink">
+                <a
+                  href={link.href}
+                  class={isActive(link.href) ? "font-semibold text-ink" : "text-dim hover:text-ink"}
+                  aria-current={isActive(link.href) ? "page" : undefined}
+                >
                   {link.label}
                 </a>
               ))
             }
-            <a href="https://github.com/ceradoc/ceradoc" class="text-dim hover:text-ink">GitHub</a>
+            <a href="https://github.com/ceradoc/ceradoc-ruby" class="text-dim hover:text-ink">GitHub</a>
           </div>
           <button
             id="theme-toggle"
@@ -104,16 +132,20 @@ const links = [
         <div class="flex flex-col gap-3 text-sm">
           {
             links.map((link) => (
-              <a href={link.href} class="text-dim hover:text-ink">
+              <a
+                href={link.href}
+                class={isActive(link.href) ? "font-semibold text-ink" : "text-dim hover:text-ink"}
+                aria-current={isActive(link.href) ? "page" : undefined}
+              >
                 {link.label}
               </a>
             ))
           }
-          <a href="https://github.com/ceradoc/ceradoc" class="text-dim hover:text-ink">GitHub</a>
+          <a href="https://github.com/ceradoc/ceradoc-ruby" class="text-dim hover:text-ink">GitHub</a>
         </div>
       </div>
     </header>
-    <main>
+    <main id="main-content">
       <slot />
     </main>
     <footer class="mt-24 border-t border-line py-10 text-center text-sm text-dim">
@@ -122,11 +154,15 @@ const links = [
         <span class="ml-2 font-body text-sm font-normal text-dim">— the seal of interoperable document information</span>
       </p>
       <p class="mt-2">
-        <a href="https://github.com/ceradoc/ceradoc" class="text-patina hover:underline">Monorepo</a>
+        <a href="https://github.com/ceradoc/ceradoc-ruby" class="text-patina hover:underline">Monorepo</a>
         <span class="mx-2">·</span>
-        <a href="https://ceradoc.github.io/ceradoc/" class="text-patina hover:underline">API documentation</a>
+        <a href="https://ceradoc.github.io/ceradoc-ruby/" class="text-patina hover:underline">API documentation</a>
         <span class="mx-2">·</span>
         <a href="https://rubygems.org/gems/ceradoc" class="text-patina hover:underline">RubyGems</a>
+        <span class="mx-2">·</span>
+        <a href="https://pypi.org/project/ceradoc/" class="text-patina hover:underline">PyPI</a>
+        <span class="mx-2">·</span>
+        <a href="https://www.npmjs.com/package/ceradoc" class="text-patina hover:underline">npm</a>
         <span class="mx-2">·</span>
         MIT licensed
         <span class="mx-2">·</span>
@@ -195,6 +231,12 @@ const links = [
               navMenu.classList.add("hidden");
               navBtn.focus();
             }
+          });
+          navMenu.querySelectorAll("a").forEach(function (link) {
+            link.addEventListener("click", function () {
+              navBtn.setAttribute("aria-expanded", "false");
+              navMenu.classList.add("hidden");
+            });
           });
         }
       })();

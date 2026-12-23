@@ -16,6 +16,14 @@ const modules = [
     role: "Markdown front — compiled PARG grammar, parse to CoreModel, rebuild from CoreModel",
   },
   {
+    name: "Ceradoc::Cham",
+    role: "CHAM front — one typed model for cham.md and cham.adoc, with CJK marker profiles",
+  },
+  {
+    name: "Ceradoc::Latex",
+    role: "LaTeX front — sealed PARG tokenizer and typed parsing model lifted through the hub",
+  },
+  {
     name: "Ceradoc::Html",
     role: "HTML press — the CoreModel rendered into clean, styled markup",
   },
@@ -26,6 +34,21 @@ const modules = [
   {
     name: "Ceradoc::Mirror",
     role: "ProseMirror-compatible JSON and YAML mirror of the CoreModel",
+  },
+];
+
+const graphFeatures = [
+  {
+    mark: "Graph-first parsing",
+    body: "Include and embed directives survive parsing as CoreModel link nodes and are resolved only by explicit passes.",
+  },
+  {
+    mark: "Mixed formats",
+    body: "An AsciiDoc file can include Markdown, a Markdown host can embed AsciiDoc, and CHAM carries its own two representations.",
+  },
+  {
+    mark: "Typed information graph",
+    body: "Every document is also a node-and-edge view: provenance, containment and typed include, embed and reference edges.",
   },
 ];
 
@@ -58,7 +81,7 @@ const seals = [
       <span class="font-semibold text-ink">Cera</span> is Latin for
       <i>wax</i> — the sealing wax pressed into documents to mark them
       authentic. <span class="font-semibold text-ink">Ceradoc</span> parses
-      AsciiDoc and Markdown into one canonical CoreModel, then presses that
+      AsciiDoc, Markdown, CHAM and LaTeX into one canonical CoreModel, then presses that
       model into any format: faithful, verifiable, round-trip-intact.
     </p>
     <div class="mt-8 flex flex-wrap justify-center gap-4">
@@ -69,7 +92,7 @@ const seals = [
         Press your first document
       </a>
       <a
-        href="https://github.com/ceradoc/ceradoc"
+        href="https://github.com/ceradoc/ceradoc-ruby"
         class="rounded-lg border border-line px-6 py-3 font-medium text-ink transition hover:border-dim"
       >
         Source on GitHub
@@ -95,17 +118,33 @@ const seals = [
       </div>
       <div class="mt-6 border-t border-line pt-6 text-center">
         <p class="text-sm text-dim">
-          One hub, every direction: the same CoreModel also presses into
-          <span class="text-ink">HTML</span>, <span class="text-ink">DOCX</span>
-          and <span class="text-ink">ProseMirror JSON</span>.
+          One hub, every direction: AsciiDoc, Markdown, CHAM and LaTeX fronts
+          feed the same CoreModel, which presses into
+          <span class="text-ink">HTML</span>, <span class="text-ink">DOCX</span>,
+          <span class="text-ink">AsciiDoc</span>, <span class="text-ink">Markdown</span>,
+          <span class="text-ink">CHAM</span> and <span class="text-ink">ProseMirror JSON/YAML</span>.
         </p>
         <p class="mt-2 text-sm text-dim">
           The same sealed grammars also run on a Rust core,
-          <code class="font-mono text-ink">ceradoc-rs</code>, when its native
-          binding is built — see
+          <code class="font-mono text-ink">ceradoc-rs</code>, with native Ruby,
+          Python and WebAssembly/TypeScript bindings — see
           <a href="/guide/architecture" class="text-patina hover:underline">the architecture</a>.
         </p>
       </div>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-6 py-12">
+    <h2 class="font-display text-2xl font-black">Mixed formats, one graph</h2>
+    <div class="mt-6 grid gap-4 md:grid-cols-3">
+      {
+        graphFeatures.map((item) => (
+          <div class="rounded-xl border border-line bg-panel p-6">
+            <p class="font-display text-lg font-bold text-patina">{item.mark}</p>
+            <p class="mt-2 text-sm leading-relaxed text-dim">{item.body}</p>
+          </div>
+        ))
+      }
     </div>
   </section>
 
@@ -127,7 +166,7 @@ const seals = [
     <h2 class="font-display text-2xl font-black">One gem, every press</h2>
     <p class="mt-2 text-dim">
       Everything ships in the one <code class="font-mono text-ink">ceradoc</code>
-      gem — the hub, the two fronts and the three presses. The former per-format
+      gem — the hub, the format fronts and the presses. The former per-format
       gem names — <code class="font-mono">ceradoc-adoc</code>,
       <code class="font-mono">ceradoc-markdown</code>,
       <code class="font-mono">ceradoc-html</code>,
@@ -150,7 +189,11 @@ const seals = [
     <p class="mt-4 text-sm text-dim">
       <a href="https://rubygems.org/gems/ceradoc" class="text-patina hover:underline">ceradoc on RubyGems</a>
       <span class="mx-2">·</span>
-      <a href="https://github.com/ceradoc/ceradoc" class="text-patina hover:underline">source in the monorepo</a>
+      <a href="https://pypi.org/project/ceradoc/" class="text-patina hover:underline">PyPI</a>
+      <span class="mx-2">·</span>
+      <a href="https://www.npmjs.com/package/ceradoc" class="text-patina hover:underline">npm</a>
+      <span class="mx-2">·</span>
+      <a href="https://github.com/ceradoc/ceradoc-ruby" class="text-patina hover:underline">source on GitHub</a>
     </p>
   </section>
 

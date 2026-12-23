@@ -15,10 +15,31 @@ nothing talks from format to format directly.
    `.parg` source, compiled by [parsanol](https://rubygems.org/gems/parsanol)
    into a sealed artifact. The grammar source is the only source of truth.
 2. **Serialization model** — each format has its own typed model classes
-   (AsciiDoc's document model, Markdown's document model), generated and
+   (AsciiDoc's document model, Markdown's document model, CHAM's shared model
+   for `cham.md` and `cham.adoc`, LaTeX's parsing model), generated and
    checked against the grammar.
 3. **The CoreModel** — the harmonized hub. Every format translates into it
    on the way in and out of it on the way back.
+
+## Mixed formats and the graph
+
+Parsing is graph-first: `include::` and `embed::` directives become
+`CoreModel::Include` and `CoreModel::Embed` link nodes rather than performing
+file I/O during parse. Explicit passes then splice the graph:
+
+- `Ceradoc.resolve_includes` resolves include edges, including cross-format
+  targets (Markdown including AsciiDoc, CHAM including Markdown, and so on).
+- `Ceradoc.resolve_embeds` adopts whole documents with header and clause
+  policy.
+- `Ceradoc.resolve_snippets` resolves typed `EmbeddedContent` snippets — for
+  example multiple snippets inside a table cell.
+- `Ceradoc.information_graph` exposes the whole document as typed nodes and
+  edges with source provenance, ready for analysis without materializing a
+  flat file.
+
+The format catalog dispatches by registered extension, preferring the
+longest match so `.cham.md` and `.cham.adoc` stay CHAM while `.md` and
+`.adoc` remain Markdown and AsciiDoc.
 
 ## Bidirectional pairs
 
@@ -47,8 +68,10 @@ runtime-neutrally between the Ruby models, the Rust crate and the generated
 TypeScript types.
 
 The AsciiDoc parse lane routes through the native engine when its binding is
-built and falls back to the pure-Ruby lane otherwise. The crate's native
-Ruby, WASM and Python bindings are in progress.
+built and falls back to the pure-Ruby lane otherwise. Native bindings ship
+from their runtime repositories: Ruby (`ceradoc` on RubyGems), Python
+(`ceradoc` on PyPI), TypeScript/WebAssembly (`ceradoc` on npm), all backed by
+the `ceradoc-rs` core.
 
 ## The harness
 
@@ -59,5 +82,7 @@ shrink. See [the round-trip guarantee](/guide/round-trip).
 
 ## Adding a format
 
-A new format is two transformers (`ToCoreModel`, `FromCoreModel`), a grammar,
-and a model set. No hub changes. That is the hub-and-spoke contract.
+A format is a typed parsing model, a grammar where one is needed, and two
+transformers (`ToCoreModel` and `FromCoreModel`). Input-only formats such as
+LaTeX implement the parse direction and convert through the CoreModel to any
+target. No hub changes. That is the hub-and-spoke contract.
