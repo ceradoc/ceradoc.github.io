@@ -11,5 +11,6 @@ include_verbatim = true
 exclude = [
   "^https://www\\.ceradoc\\.org",
   "^https://ceradoc\\.github\\.io/ceradoc",
+  "^https://www\\.npmjs\\.com/",
   "^mailto:",
 ]
