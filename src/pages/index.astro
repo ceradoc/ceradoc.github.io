@@ -37,6 +37,15 @@ const modules = [
   },
 ];
 
+const fronts = [
+  { name: "AsciiDoc", ext: ".adoc" },
+  { name: "Markdown", ext: ".md" },
+  { name: "CHAM", ext: ".cham.md / .cham.adoc" },
+  { name: "LaTeX", ext: ".tex" },
+];
+
+const presses = ["HTML", "DOCX", "AsciiDoc", "Markdown", "CHAM", "ProseMirror"];
+
 const graphFeatures = [
   {
     mark: "Graph-first parsing",
@@ -102,27 +111,41 @@ const seals = [
 
   <section class="mx-auto max-w-5xl px-6 py-10">
     <div class="rounded-2xl border border-line bg-panel p-8">
-      <div class="grid items-center gap-8 md:grid-cols-3">
+      <div class="grid items-center gap-8 md:grid-cols-[1fr_auto_1fr]">
         <div class="text-center">
-          <p class="font-display text-xl font-bold text-ink">AsciiDoc</p>
-          <p class="font-mono text-xs text-dim">.adoc</p>
+          <p class="font-mono text-xs uppercase tracking-widest text-dim">Fronts</p>
+          <div class="mt-4 flex flex-wrap justify-center gap-2">
+            {
+              fronts.map((front) => (
+                <span class="rounded-full border border-line bg-night px-3 py-1">
+                  <span class="font-mono text-xs font-semibold text-ink">{front.name}</span>
+                  <span class="ml-1 font-mono text-[10px] text-dim">{front.ext}</span>
+                </span>
+              ))
+            }
+          </div>
         </div>
         <div class="text-center">
           <p class="font-display text-3xl font-black text-wax">⇄</p>
           <p class="mt-1 font-mono text-xs uppercase tracking-widest text-dim">CoreModel</p>
         </div>
         <div class="text-center">
-          <p class="font-display text-xl font-bold text-ink">Markdown</p>
-          <p class="font-mono text-xs text-dim">.md</p>
+          <p class="font-mono text-xs uppercase tracking-widest text-dim">Presses</p>
+          <div class="mt-4 flex flex-wrap justify-center gap-2">
+            {
+              presses.map((press) => (
+                <span class="rounded-full border border-line bg-night px-3 py-1 font-mono text-xs font-semibold text-ink">
+                  {press}
+                </span>
+              ))
+            }
+          </div>
         </div>
       </div>
       <div class="mt-6 border-t border-line pt-6 text-center">
         <p class="text-sm text-dim">
-          One hub, every direction: AsciiDoc, Markdown, CHAM and LaTeX fronts
-          feed the same CoreModel, which presses into
-          <span class="text-ink">HTML</span>, <span class="text-ink">DOCX</span>,
-          <span class="text-ink">AsciiDoc</span>, <span class="text-ink">Markdown</span>,
-          <span class="text-ink">CHAM</span> and <span class="text-ink">ProseMirror JSON/YAML</span>.
+          One hub, every direction: every front feeds the same CoreModel, which
+          presses faithful documents into every target.
         </p>
         <p class="mt-2 text-sm text-dim">
           The same sealed grammars also run on a Rust core,
