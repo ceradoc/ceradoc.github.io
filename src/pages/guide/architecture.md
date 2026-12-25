@@ -31,12 +31,33 @@ imports and configures — rather than a parser change. The CoreModel holds such
 declared type as data, so a semantic vocabulary can grow while the engine stays
 still.
 
-Selagraph is the format where that is the design rather than an accommodation:
-`use iso-standard` declares the vocabulary, blocks carry namespaced semantic
-types (`~~ Scope` with `type: iso-standard.section.scope`), and metadata,
-references, terms and review annotations are all constructs. The principle is
-specified as Ceradoc specification CD 2, *The superset principle*, among the
-[seven specifications](/docs/) (CD 1–CD 7).
+Selagraph is the newest spoke, and the one where that is the design rather than
+an accommodation: it is a **model-authoring language with two modes**. A
+preamble directive selects `mode: markup` — the default, inert — or
+`mode: interpretive`, where the document is also a program over its own model.
+A vocabulary is itself a Selagraph document — `type`, `meta` and `fn`
+declarations in the same syntax — so the superset principle is native rather
+than approximated.
+
+Ceradoc reads the markup layer today: `use iso-standard` declares the
+vocabulary, blocks carry namespaced semantic types (`~~ Scope` with
+`type: iso-standard.section.scope`), and metadata, references, terms and
+review annotations are all constructs. The interpretive layer is specified and
+in progress in
+[ceradoc-ruby#630](https://github.com/ceradoc/ceradoc-ruby/issues/630); the
+language itself is documented at [www.selagraph.org](https://www.selagraph.org).
+The principle is specified as Ceradoc specification CD 2, *The superset
+principle*, among the [seven specifications](/docs/) (CD 1–CD 7).
+
+## The Selagraph spoke
+
+Selagraph is the youngest front and the one whose vocabulary is authored in
+the same syntax as its documents. Its role in the hub is the spoke's role:
+`.sel` parses into the CoreModel through `ToCoreModel` and serializes back
+through `FromCoreModel`, with the same round-trip guarantee as every other
+front. The difference is that its superset principle is native rather than
+approximated. [Selagraph in Ceradoc](/guide/selagraph) covers the spoke; the
+language has its own site at [www.selagraph.org](https://www.selagraph.org).
 
 ## Mixed formats and the graph
 

@@ -69,7 +69,20 @@ const MAX_REPORTED_BROKEN = 25;
 const GROUP_ROUTES = "Required routes";
 const GROUP_ELEMENTS = "Home page elements";
 const GROUP_CONTENT = "Page content";
+const GROUP_CLAIMS = "Claims stay within what shipped";
 const GROUP_LINKS = "Internal link integrity";
+
+// Selagraph's interpretive layer is specified and in progress in
+// ceradoc-ruby#630; no page may claim it ships. The rest guard against
+// attribution trailers and tooling footers.
+const FORBIDDEN_PATTERNS = [
+  {
+    re: /interpretive (?:mode|layer)[^.]{0,24}(?:is released|is shipped|is available|ships today)/i,
+    label: "a claim that the interpretive layer ships",
+  },
+  { re: /Co-authored-by:/i, label: "attribution trailers" },
+  { re: /Generated with/i, label: "tooling attribution" },
+];
 
 // The site's own pages, and what each must say. `includes` are matched as
 // substrings of the page's text content; `hrefs` must appear as link targets.
@@ -91,23 +104,41 @@ const CONTENT_ROUTES = [
       "ODT",
       "OSCAL",
       "ceradoc-rs#30",
+      "model-authoring language",
+      "two modes",
+      "ceradoc-ruby#630",
       // One version cell per runtime row: four published runtimes.
       { pattern: /\b\d+\.\d+\.\d+\b/g, min: 4, label: "four runtime versions" },
     ],
-    hrefs: ["/docs/"],
+    hrefs: ["/docs/", "https://www.selagraph.org", "/guide/selagraph"],
   },
   {
     id: "guide-index",
     route: "/guide/",
     file: "guide/index.html",
-    includes: ["Documentation", "The formats", "The runtimes", "Selagraph"],
-    hrefs: ["/docs/"],
+    includes: [
+      "Documentation",
+      "The formats",
+      "The runtimes",
+      "Selagraph",
+      "model-authoring language",
+      "two modes",
+      "ceradoc-ruby#630",
+    ],
+    hrefs: ["/docs/", "https://www.selagraph.org", "/guide/selagraph"],
   },
   {
     id: "guide-getting-started",
     route: "/guide/getting-started",
     file: "guide/getting-started/index.html",
-    includes: ["Getting started", "Other formats", "extendable superset"],
+    includes: [
+      "Getting started",
+      "Other formats",
+      "extendable superset",
+      "model-authoring language",
+      "two modes",
+      "ceradoc-ruby#630",
+    ],
   },
   {
     id: "guide-architecture",
@@ -118,19 +149,51 @@ const CONTENT_ROUTES = [
       "The superset principle",
       "The Rust core and the four runtimes",
       "ceradoc-rs#30",
+      "The Selagraph spoke",
+      "model-authoring language",
+      "two modes",
+      "ceradoc-ruby#630",
     ],
+  },
+  {
+    id: "guide-selagraph",
+    route: "/guide/selagraph",
+    file: "guide/selagraph/index.html",
+    includes: [
+      "Selagraph in Ceradoc",
+      "model-authoring language",
+      "two modes",
+      "ceradoc-ruby#630",
+      "ToCoreModel",
+      "FromCoreModel",
+      "www.selagraph.org",
+    ],
+    hrefs: ["https://www.selagraph.org"],
   },
   {
     id: "guide-round-trip",
     route: "/guide/round-trip",
     file: "guide/round-trip/index.html",
-    includes: ["The round-trip guarantee", "Stated limits", "Citations into AsciiDoc or Markdown"],
+    includes: [
+      "The round-trip guarantee",
+      "Stated limits",
+      "Citations into AsciiDoc or Markdown",
+      "ceradoc-ruby#630",
+    ],
   },
   {
     id: "about",
     route: "/about",
     file: "about/index.html",
-    includes: ["About Ceradoc", "The ecosystem", "crates.io", "PyPI"],
+    includes: [
+      "About Ceradoc",
+      "The ecosystem",
+      "crates.io",
+      "PyPI",
+      "model-authoring language",
+      "two modes",
+      "ceradoc-ruby#630",
+    ],
   },
 ];
 
@@ -788,6 +851,35 @@ function checkFilesystem() {
       continue;
     }
     checkPageContent(route, readFileSync(file, "utf8"));
+  }
+
+  // Pages that talk about Selagraph's interpretive layer must not claim it
+  // ships: it is specified and in progress in ceradoc-ruby#630.
+  {
+    const htmlFiles = [];
+    walkHtmlFiles(root, htmlFiles);
+    const offenders = [];
+    for (const file of htmlFiles) {
+      const html = readFileSync(file, "utf8");
+      for (const pattern of FORBIDDEN_PATTERNS) {
+        if (pattern.re.test(html)) {
+          offenders.push(`${relativeToRoot(root, file)}: ${pattern.label}`);
+        }
+      }
+    }
+    if (offenders.length) {
+      fail(
+        GROUP_CLAIMS,
+        "no claim that the interpretive layer ships",
+        offenders.slice(0, 10).join(", "),
+      );
+    } else {
+      pass(
+        GROUP_CLAIMS,
+        "no claim that the interpretive layer ships",
+        `${FORBIDDEN_PATTERNS.length} patterns checked`,
+      );
+    }
   }
 
   if (homeHtml) {

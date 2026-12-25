@@ -59,8 +59,13 @@ and ODT, OSCAL, HTML and DOCX are read and written through the same hub. Every
 front parses an *extendable superset* of its language: a document may carry an
 open-defined set of expanded semantics, and a new semantic type is declared
 data, not a parser change. The [Ceradoc specifications](/docs/) state that
-principle, and [Selagraph](https://www.selagraph.org) is the syntax whose
-design makes it native.
+principle. [Selagraph](https://www.selagraph.org) is the newest spoke and a
+model-authoring language with two modes — `mode: markup` (the default, inert)
+or `mode: interpretive`, where the document is also a program over its own
+model. Its vocabulary is authored in the same syntax, and its interpretive
+layer is in progress in
+[ceradoc-ruby#630](https://github.com/ceradoc/ceradoc-ruby/issues/630). See
+[Selagraph in Ceradoc](/guide/selagraph).
 
 ## Mixed formats and the graph
 
