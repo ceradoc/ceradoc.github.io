@@ -17,6 +17,9 @@ into any supported format. Start here:
 3. **[The round-trip guarantee](/guide/round-trip)** — what "sealed" means:
    idempotence, the corpus, the shrinking divergence catalogue, and the limits
    that are stated rather than implied.
+4. **[Selagraph in Ceradoc](/guide/selagraph)** — the newest spoke: a
+   model-authoring language with two modes, whose vocabulary is authored in
+   the same syntax.
 
 The normative side lives in the [Ceradoc specifications](/docs/) — seven
 specifications (CD 1–CD 7) covering the generic document model, the superset
@@ -41,6 +44,18 @@ supersets.
 
 Native-language markup normalization for CJK input sits alongside the fronts,
 so Chinese, Japanese and Korean markup reaches the same hub.
+
+## Selagraph
+
+[Selagraph](https://www.selagraph.org) is the newest spoke, and the one where
+the superset principle is native rather than approximated. It is a
+**model-authoring language with two modes**: `mode: markup` — the default,
+inert — or `mode: interpretive`, where the document is also a program over its
+own model. A vocabulary is itself a Selagraph document, so a semantic type
+needs no schema file outside the language. Ceradoc reads the markup layer
+today; the interpretive layer is in progress in
+[ceradoc-ruby#630](https://github.com/ceradoc/ceradoc-ruby/issues/630). See
+[Selagraph in Ceradoc](/guide/selagraph) for the spoke's place in the hub.
 
 ## The runtimes
 

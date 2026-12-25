@@ -57,3 +57,7 @@ rather than left to be discovered:
   ([ceradoc-rs#30](https://github.com/ceradoc/ceradoc-rs/issues/30)). Both
   parse through the Parsanol PARG artifact lane meanwhile; the grammars and the
   CoreModel transforms are the same either way.
+- **The interpretive layer** — Selagraph's `mode: interpretive` layer is
+  specified and in progress
+  ([ceradoc-ruby#630](https://github.com/ceradoc/ceradoc-ruby/issues/630)).
+  Ceradoc reads the markup layer today.

@@ -31,7 +31,7 @@ const formats = [
   {
     name: "Selagraph",
     ext: ".sel",
-    role: "New, and implemented here first — a ~300-line structural grammar and 49 typed classes for the syntax whose semantics are open-ended by design.",
+    role: "The newest spoke — a model-authoring language with two modes. A ~300-line structural grammar and 49 typed classes; its superset principle is native rather than approximated.",
   },
   {
     name: "HTML",
@@ -113,6 +113,7 @@ const runtimes = [
 
 const limits = [
   "LaTeX and Selagraph cannot yet use the engine's declarative bindings lane — the hooks they need live in the Rust core, tracked as ceradoc-rs#30 — so both parse through the Parsanol PARG artifact lane.",
+  "The interpretive layer of Selagraph — the mode directive, module declaration, evaluation, contexts, introspection, rules and assert — is specified and in progress in ceradoc-ruby#630; Ceradoc reads the markup layer today.",
   "reStructuredText round-trips a simple table as a grid table, and a non-docinfo field list as a definition list.",
   "AsciiDoc and Markdown cannot express a citation, so a citation degrades to a cross-reference when it is converted into either of them.",
 ];
@@ -251,8 +252,21 @@ const seals = [
     </p>
     <p class="mt-3 leading-relaxed text-dim">
       <a href="https://www.selagraph.org" class="text-patina hover:underline">Selagraph</a>
-      is where that idea is native rather than retrofitted. A document declares the
-      semantic vocabularies it draws on (<code class="font-mono text-ink">use iso-standard</code>),
+      is the newest spoke, and the one where the superset principle is native
+      rather than approximated. It is a
+      <span class="font-semibold text-ink">model-authoring language with two modes</span>:
+      a preamble directive selects
+      <code class="font-mono text-ink">mode: markup</code> — the default, inert —
+      or <code class="font-mono text-ink">mode: interpretive</code>, where the
+      document is also a program over its own model. A vocabulary is itself a
+      Selagraph document: its <code class="font-mono text-ink">type</code>,
+      <code class="font-mono text-ink">meta</code> and
+      <code class="font-mono text-ink">fn</code> declarations are written in the
+      same syntax.
+    </p>
+    <p class="mt-3 leading-relaxed text-dim">
+      That markup layer is what Ceradoc reads: a document declares the semantic
+      vocabularies it draws on (<code class="font-mono text-ink">use iso-standard</code>),
       configures them in-document, gives its blocks explicit namespaced semantic types
       (<code class="font-mono text-ink">~~ Scope</code> with
       <code class="font-mono text-ink">type: iso-standard.section.scope</code>),
@@ -260,6 +274,16 @@ const seals = [
       terms, cross-references and review annotations as constructs. Ceradoc holds a
       declared semantic type as data in the CoreModel, so the vocabulary can grow
       without the engine changing.
+    </p>
+    <p class="mt-3 leading-relaxed text-dim">
+      The interpretive layer — the mode directive, module declaration, evaluation,
+      contexts, introspection, rules and
+      <code class="font-mono text-ink">assert</code> — is specified and in progress in
+      <a href="https://github.com/ceradoc/ceradoc-ruby/issues/630" class="text-patina hover:underline">ceradoc-ruby#630</a>.
+      For the language itself, see
+      <a href="https://www.selagraph.org" class="text-patina hover:underline">www.selagraph.org</a>;
+      for the spoke's place in this hub, see
+      <a href="/guide/selagraph" class="text-patina hover:underline">Selagraph in Ceradoc</a>.
     </p>
     <p class="mt-3 text-sm text-dim">
       The principle is specified, not implied: seven Ceradoc specifications (CD 1–CD 7)
@@ -373,8 +397,10 @@ const seals = [
       <a href="https://github.com/ceradoc/ceradoc-ts" class="text-patina hover:underline">ceradoc-ts</a>
     </p>
     <p class="mt-2 text-sm text-dim">
-      Selagraph, the newest front, has its own site at
-      <a href="https://www.selagraph.org" class="text-patina hover:underline">www.selagraph.org</a>.
+      Selagraph, the newest spoke, is documented at
+      <a href="https://www.selagraph.org" class="text-patina hover:underline">www.selagraph.org</a>;
+      its role in the hub is on
+      <a href="/guide/selagraph" class="text-patina hover:underline">Selagraph in Ceradoc</a>.
     </p>
   </section>
 

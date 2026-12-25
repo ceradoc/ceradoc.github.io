@@ -109,8 +109,12 @@ The semantics are specified too, not only implemented: the
 [Ceradoc specifications](/docs/) — seven documents, CD 1–CD 7 — cover the
 generic document model, the superset principle, and the AsciiDoc, Markdown,
 LaTeX, reStructuredText and Selagraph supersets. [Selagraph](https://www.selagraph.org),
-the syntax whose open-ended semantics are native rather than bolted on, has
-its own site.
+the newest spoke, is a model-authoring language with two modes: a vocabulary
+is authored in the same syntax, and the interpretive layer — where the
+document is also a program — is specified and in progress in
+[ceradoc-ruby#630](https://github.com/ceradoc/ceradoc-ruby/issues/630). The
+language has its own site, and
+[Selagraph in Ceradoc](/guide/selagraph) covers the spoke's place in the hub.
 
 ## Use cases
 
