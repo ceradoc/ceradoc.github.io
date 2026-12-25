@@ -1,15 +1,16 @@
 ---
 layout: ../../layouts/Markdown.astro
 title: Getting started
-description: Install the ceradoc gem, parse AsciiDoc, Markdown, CHAM or LaTeX into the CoreModel, and press it into another format.
+description: Install the ceradoc gem, parse AsciiDoc, Markdown, CHAM, LaTeX, reStructuredText or Selagraph into the CoreModel, and press it into another format.
 ---
 
 # Getting started
 
 Ceradoc ships as one gem around one hub. The fronts read AsciiDoc, Markdown,
-CHAM and LaTeX into the CoreModel; the presses stamp it back out into any
-supported format. The former per-format gem names remain as deprecated
-compatibility shims that depend on `ceradoc`.
+HTML, DOCX, ODT, OSCAL, CHAM, LaTeX, reStructuredText and Selagraph into the
+CoreModel; the presses stamp it back out into any supported format. The former
+per-format gem names remain as deprecated compatibility shims that depend on
+`ceradoc`.
 
 ## Install
 
@@ -17,14 +18,16 @@ compatibility shims that depend on `ceradoc`.
 gem install ceradoc
 ```
 
-The `ceradoc` gem carries the CoreModel hub, the AsciiDoc, Markdown, CHAM and
-LaTeX fronts, the HTML and DOCX presses, and the ProseMirror mirror.
-`ceradoc-adoc`, `ceradoc-markdown`, `ceradoc-html`, `ceradoc-docx` and
-`ceradoc-mirror` are kept on RubyGems as deprecated shims for existing pins.
+The `ceradoc` gem carries the CoreModel hub, every format front and press,
+and the ProseMirror mirror. `ceradoc-adoc`, `ceradoc-markdown`,
+`ceradoc-html`, `ceradoc-docx` and `ceradoc-mirror` are kept on RubyGems as
+deprecated shims for existing pins.
 
-Native bindings are also published for Python (`pip install ceradoc`) and
-TypeScript/WebAssembly (`npm install ceradoc`); the Rust core lives in the
-[`ceradoc-rs`](https://github.com/ceradoc/ceradoc-rs) repository.
+The same engine is published for three more runtimes — Python
+(`pip install ceradoc`), TypeScript/WebAssembly (`npm install ceradoc`) and
+Rust (`ceradoc` on crates.io, the core itself). All four run the same sealed
+`.parg` grammars against the same canonical document model; see
+[the runtimes section](/#runtimes) for the current version on each registry.
 
 ## Parse into the CoreModel
 
@@ -45,10 +48,19 @@ it rejects loudly.
 model = Ceradoc::Cham.parse_file("poem.cham.md")
 adoc_style = Ceradoc::Cham.serialize(model, representation: "adoc")
 
-# LaTeX: sealed PARG tokenizer into a typed parsing model and CoreModel
+# LaTeX: a structural grammar into a typed parsing model and the CoreModel
 paper = Ceradoc.parse_file("paper.tex", format: :latex)
 html = Ceradoc.serialize(paper, to: :html)
 ```
+
+reStructuredText and Selagraph are the newest fronts — each a structural
+grammar with its own typed classes and transforms both ways through the hub —
+and ODT, OSCAL, HTML and DOCX are read and written through the same hub. Every
+front parses an *extendable superset* of its language: a document may carry an
+open-defined set of expanded semantics, and a new semantic type is declared
+data, not a parser change. The [Ceradoc specifications](/docs/) state that
+principle, and [Selagraph](https://www.selagraph.org) is the syntax whose
+design makes it native.
 
 ## Mixed formats and the graph
 
@@ -94,4 +106,4 @@ The document arrives sealed: headings and authored IDs keep their names,
 links and emphasis keep their structure, and the round trip through the
 CoreModel is held byte-stable by the property harness. See
 [the round-trip guarantee](/guide/round-trip) for what that means and how it
-is enforced.
+is enforced — including the limits Ceradoc states rather than implies.

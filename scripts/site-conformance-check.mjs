@@ -28,7 +28,10 @@
 //   2. Home page carries the network chrome: Ribose attribution, copyright,
 //      ribose.com link, GitHub link, theme toggle, mobile nav, content
 //      license link.
-//   3. Internal links resolve: every local href in the built HTML maps to a
+//   3. The site's own pages say what they exist to say: each route carries its
+//      headings, the format and runtime facts, and the limits the site states
+//      rather than hides.
+//   4. Internal links resolve: every local href in the built HTML maps to a
 //      file (directory mode) or returns a non-error response (URL mode).
 
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
@@ -65,7 +68,71 @@ const REQUIRED_ROUTES = [
 const MAX_REPORTED_BROKEN = 25;
 const GROUP_ROUTES = "Required routes";
 const GROUP_ELEMENTS = "Home page elements";
+const GROUP_CONTENT = "Page content";
 const GROUP_LINKS = "Internal link integrity";
+
+// The site's own pages, and what each must say. `includes` are matched as
+// substrings of the page's text content; `hrefs` must appear as link targets.
+// A route that renders empty — or renders without the facts it exists to
+// state — fails here rather than shipping.
+const CONTENT_ROUTES = [
+  {
+    id: "home",
+    route: "/",
+    file: "index.html",
+    includes: [
+      "Interoperable document information",
+      "A superset, not a fork",
+      "Four runtimes, one engine",
+      "What does not hold yet",
+      "reStructuredText",
+      "Selagraph",
+      "LaTeX",
+      "ODT",
+      "OSCAL",
+      "ceradoc-rs#30",
+      // One version cell per runtime row: four published runtimes.
+      { pattern: /\b\d+\.\d+\.\d+\b/g, min: 4, label: "four runtime versions" },
+    ],
+    hrefs: ["/docs/"],
+  },
+  {
+    id: "guide-index",
+    route: "/guide/",
+    file: "guide/index.html",
+    includes: ["Documentation", "The formats", "The runtimes", "Selagraph"],
+    hrefs: ["/docs/"],
+  },
+  {
+    id: "guide-getting-started",
+    route: "/guide/getting-started",
+    file: "guide/getting-started/index.html",
+    includes: ["Getting started", "Other formats", "extendable superset"],
+  },
+  {
+    id: "guide-architecture",
+    route: "/guide/architecture",
+    file: "guide/architecture/index.html",
+    includes: [
+      "Architecture",
+      "The superset principle",
+      "The Rust core and the four runtimes",
+      "ceradoc-rs#30",
+    ],
+  },
+  {
+    id: "guide-round-trip",
+    route: "/guide/round-trip",
+    file: "guide/round-trip/index.html",
+    includes: ["The round-trip guarantee", "Stated limits", "Citations into AsciiDoc or Markdown"],
+  },
+  {
+    id: "about",
+    route: "/about",
+    file: "about/index.html",
+    includes: ["About Ceradoc", "The ecosystem", "crates.io", "PyPI"],
+  },
+];
 
 const results = [];
 const context = { mode: null, target: null, origin: null };
@@ -307,6 +374,44 @@ function snippet(html, limit = 120) {
 }
 
 // ---------------------------------------------------------------------------
+// Page content checks (built HTML, directory or fetched body).
+// ---------------------------------------------------------------------------
+
+function checkPageContent(route, html) {
+  const text = htmlToText(html);
+  const missing = [];
+
+  for (const expected of route.includes) {
+    if (typeof expected === "string") {
+      if (!text.includes(expected)) missing.push(expected);
+      continue;
+    }
+    const found = (text.match(expected.pattern) || []).length;
+    if (found < expected.min) {
+      missing.push(`${expected.label} (found ${found}, need ${expected.min})`);
+    }
+  }
+
+  for (const href of route.hrefs ?? []) {
+    if (!extractHrefs(html).includes(href)) missing.push(`link to ${href}`);
+  }
+
+  if (missing.length) {
+    fail(
+      GROUP_CONTENT,
+      `${route.route} says what it exists to say`,
+      `missing: ${missing.join(" | ")}`,
+    );
+  } else {
+    pass(
+      GROUP_CONTENT,
+      `${route.route} says what it exists to say`,
+      `${route.includes.length} claims${route.hrefs ? ` + ${route.hrefs.length} links` : ""}`,
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Shared element checks (run against the home page HTML).
 // ---------------------------------------------------------------------------
 
@@ -520,10 +625,10 @@ function configuredOrigin(dir, explicit) {
 }
 
 // Subtrees served by sibling GitHub Pages deployments under the same origin
-// (for example the docs Jekyll build at /ceradoc-ruby/). They are not part of
-// this Astro site's dist/ and must not be flagged as internal filesystem
-// misses.
-const EXTERNAL_SUBTREES = ["/ceradoc-ruby/"];
+// (the API-docs build at /ceradoc-ruby/ and the Ceradoc specification site at
+// /docs/). They are not part of this Astro site's dist/ and must not be
+// flagged as internal filesystem misses.
+const EXTERNAL_SUBTREES = ["/ceradoc-ruby/", "/docs/"];
 
 function isExternalSubtree(pathname) {
   return EXTERNAL_SUBTREES.some((prefix) => pathname.startsWith(prefix));
@@ -666,6 +771,23 @@ function checkFilesystem() {
       "all home page element checks",
       "home page missing or empty",
     );
+  }
+
+  for (const route of CONTENT_ROUTES) {
+    const file = findFsFile(root, route.route);
+    if (!file) {
+      fail(GROUP_CONTENT, `${route.route} exists`, `no file for ${route.file}`);
+      continue;
+    }
+    if (statSync(file).size < 2048) {
+      fail(
+        GROUP_CONTENT,
+        `${route.route} exists`,
+        `${route.file} is only ${statSync(file).size} bytes`,
+      );
+      continue;
+    }
+    checkPageContent(route, readFileSync(file, "utf8"));
   }
 
   if (homeHtml) {
@@ -921,6 +1043,14 @@ async function checkRemote() {
 
   if (homeHtml) {
     checkHomeElements(homeHtml);
+    for (const route of CONTENT_ROUTES) {
+      const outcome = await probeRoutes(base, [route.route]);
+      if (outcome.ok) {
+        checkPageContent(route, outcome.body);
+      } else {
+        fail(GROUP_CONTENT, `${route.route} exists`, outcome.detail);
+      }
+    }
     const crawl = await crawlRemote(base, joinBase(base, "/"));
     const details = crawl.broken
       .slice(0, MAX_REPORTED_BROKEN)

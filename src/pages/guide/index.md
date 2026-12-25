@@ -10,19 +10,58 @@ Ceradoc turns documents into a canonical CoreModel and presses that model
 into any supported format. Start here:
 
 1. **[Getting started](/guide/getting-started)** — install the gem, parse
-   AsciiDoc, Markdown, CHAM or LaTeX, and press it into another format.
+   AsciiDoc, Markdown, CHAM, LaTeX, reStructuredText or Selagraph, and press
+   it into another format.
 2. **[Architecture](/guide/architecture)** — hub and spokes, compiled
    grammars, the Rust core, mixed formats and the information graph.
 3. **[The round-trip guarantee](/guide/round-trip)** — what "sealed" means:
-   idempotence, the corpus, and the shrinking divergence catalogue.
+   idempotence, the corpus, the shrinking divergence catalogue, and the limits
+   that are stated rather than implied.
+
+The normative side lives in the [Ceradoc specifications](/docs/) — seven
+specifications (CD 1–CD 7) covering the generic document model, the superset
+principle, and the AsciiDoc, Markdown, LaTeX, reStructuredText and Selagraph
+supersets.
+
+## The formats
+
+| Format | Extensions | Direction |
+| --- | --- | --- |
+| AsciiDoc | `.adoc`, `.asciidoc` | in and out |
+| Markdown | `.md`, `.markdown`, `.mdown`, `.mkd` | in and out |
+| HTML | `.html`, `.htm` | in and out |
+| DOCX | `.docx` | in and out |
+| ODT | `.odt` | in and out |
+| OSCAL | `.oscal.json`, `.oscal.yaml`, `.oscal.yml`, `.oscal.xml` | in and out |
+| CHAM | `.cham`, `.cham.md`, `.cham.adoc` | in and out |
+| LaTeX | `.tex`, `.latex` | in and out |
+| reStructuredText | `.rst` | in and out |
+| Selagraph | `.sel` | in and out |
+| Mirror | `.mirror.json`, `.mirror.yaml`, `.mirror.yml` | in and out |
+
+Native-language markup normalization for CJK input sits alongside the fronts,
+so Chinese, Japanese and Korean markup reaches the same hub.
+
+## The runtimes
+
+One engine, four published runtimes. The Rust crate is the core; Ruby, Python
+and TypeScript/JavaScript bind it, so the same sealed `.parg` grammars and the
+same canonical document model run everywhere:
+
+- Ruby — [`ceradoc`](https://rubygems.org/gems/ceradoc) on RubyGems, the
+  reference implementation with a native extension.
+- Rust — [`ceradoc`](https://crates.io/crates/ceradoc) on crates.io, the core.
+- Python — [`ceradoc`](https://pypi.org/project/ceradoc/) on PyPI, a pyo3
+  binding of the Rust core.
+- TypeScript / JavaScript — [`ceradoc`](https://www.npmjs.com/package/ceradoc)
+  on npm, a wasm-bindgen binding of the Rust core.
+
+Current versions are in [the runtimes section](/#runtimes) of the home page.
 
 ## The gems
 
-Everything ships in one gem, `ceradoc`: the CoreModel hub, the AsciiDoc,
-Markdown, CHAM and LaTeX fronts, the HTML and DOCX presses, and the
-ProseMirror mirror. Native bindings live in their own runtime repositories:
-Python (`ceradoc` on PyPI), TypeScript/WebAssembly (`ceradoc` on npm), and
-the `ceradoc-rs` core.
+Everything ships in one gem, `ceradoc`: the CoreModel hub, every format front
+and press, and the ProseMirror mirror.
 
 | Gem | Role |
 | --- | --- |
