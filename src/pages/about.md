@@ -68,9 +68,11 @@ integrity and structure no matter how many formats it passes through.
 ## The ecosystem
 
 Everything ships in the one [ceradoc](https://rubygems.org/gems/ceradoc) gem
-— the CoreModel hub, the AsciiDoc, Markdown, CHAM and LaTeX fronts, the HTML
-and DOCX presses, and the ProseMirror mirror. The former per-format gem names
-remain published as deprecated compatibility shims that depend on `ceradoc`:
+— the CoreModel hub, every format front and press (AsciiDoc, Markdown, HTML,
+DOCX, ODT, OSCAL, CHAM, LaTeX, reStructuredText, Selagraph), the ProseMirror
+mirror, and native-language markup normalization for CJK input. The former
+per-format gem names remain published as deprecated compatibility shims that
+depend on `ceradoc`:
 
 | Gem | Role |
 | --- | --- |
@@ -87,15 +89,28 @@ Under the hub sit the machinery gems: [lutaml](https://rubygems.org/gems/lutaml)
 runtimes, [leptris](https://rubygems.org/gems/leptris) for HTML processing and
 [uniword](https://rubygems.org/gems/uniword) for OOXML.
 
-The parsing core also has a Rust implementation, `ceradoc-rs`, which executes
-the same sealed PARG artifacts against a model schema shared with the Ruby
-models. Each runtime ships from its own repository:
-[`ceradoc-ruby`](https://github.com/ceradoc/ceradoc-ruby) (this monorepo),
-[`ceradoc-rs`](https://github.com/ceradoc/ceradoc-rs) (the Rust core),
-[`ceradoc-py`](https://github.com/ceradoc/ceradoc-py) (Python / PyPI), and
-[`ceradoc-ts`](https://github.com/ceradoc/ceradoc-ts) (TypeScript / npm).
-The Ruby gem's AsciiDoc parse lane routes through the native engine when the
-binding is built and falls back to pure Ruby otherwise.
+The engine is implemented once in Rust, `ceradoc-rs`, which executes the same
+sealed PARG artifacts against a model schema shared with the Ruby models. The
+other three runtimes bind that engine — the same sealed grammars, the same
+canonical document model — and each ships from its own repository:
+
+| Runtime | Package | Registry | Repository |
+| --- | --- | --- | --- |
+| Ruby | `ceradoc` | [RubyGems](https://rubygems.org/gems/ceradoc) | [`ceradoc-ruby`](https://github.com/ceradoc/ceradoc-ruby) |
+| Rust | `ceradoc` | [crates.io](https://crates.io/crates/ceradoc) | [`ceradoc-rs`](https://github.com/ceradoc/ceradoc-rs) |
+| Python | `ceradoc` | [PyPI](https://pypi.org/project/ceradoc/) | [`ceradoc-py`](https://github.com/ceradoc/ceradoc-py) |
+| TypeScript / JavaScript | `ceradoc` | [npm](https://www.npmjs.com/package/ceradoc) | [`ceradoc-ts`](https://github.com/ceradoc/ceradoc-ts) |
+
+Current versions are in [the runtimes section](/#runtimes). The Ruby gem's
+AsciiDoc parse lane routes through the native engine when the binding is built
+and falls back to pure Ruby otherwise.
+
+The semantics are specified too, not only implemented: the
+[Ceradoc specifications](/docs/) — seven documents, CD 1–CD 7 — cover the
+generic document model, the superset principle, and the AsciiDoc, Markdown,
+LaTeX, reStructuredText and Selagraph supersets. [Selagraph](https://www.selagraph.org),
+the syntax whose open-ended semantics are native rather than bolted on, has
+its own site.
 
 ## Use cases
 
@@ -115,4 +130,6 @@ are held byte-stable by a property harness that runs a real corpus —
 including a full ISO standard document — on every change. Constructs the
 model cannot yet seal are rejected loudly, never silently rewritten. The
 catalogue of open divergences lives in the monorepo's round-trip harness and
-only ever shrinks.
+only ever shrinks. The limits that are known today are written down in
+[the round-trip guarantee](/guide/round-trip) rather than left to be
+discovered.

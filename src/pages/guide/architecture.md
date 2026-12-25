@@ -16,10 +16,27 @@ nothing talks from format to format directly.
    into a sealed artifact. The grammar source is the only source of truth.
 2. **Serialization model** — each format has its own typed model classes
    (AsciiDoc's document model, Markdown's document model, CHAM's shared model
-   for `cham.md` and `cham.adoc`, LaTeX's parsing model), generated and
-   checked against the grammar.
+   for `cham.md` and `cham.adoc`, LaTeX's 37 typed classes,
+   reStructuredText's 41, Selagraph's 49), generated and checked against the
+   grammar.
 3. **The CoreModel** — the harmonized hub. Every format translates into it
    on the way in and out of it on the way back.
+
+## The superset principle
+
+A front does not parse the lowest common denominator of its language. It parses
+an **extendable superset**: a document may carry an open-defined set of expanded
+semantics, and a new semantic type is *declared data* — a vocabulary the document
+imports and configures — rather than a parser change. The CoreModel holds such a
+declared type as data, so a semantic vocabulary can grow while the engine stays
+still.
+
+Selagraph is the format where that is the design rather than an accommodation:
+`use iso-standard` declares the vocabulary, blocks carry namespaced semantic
+types (`~~ Scope` with `type: iso-standard.section.scope`), and metadata,
+references, terms and review annotations are all constructs. The principle is
+specified as Ceradoc specification CD 2, *The superset principle*, among the
+[seven specifications](/docs/) (CD 1–CD 7).
 
 ## Mixed formats and the graph
 
@@ -59,7 +76,7 @@ checksum-sealed artifact and runs on a native engine, with a Ruby engine as
 parity reference. Differential specs hold both engines to identical output,
 and grammar-level parity specs cover a standing corpus.
 
-## The Rust core
+## The Rust core and the four runtimes
 
 The same sealed artifacts run on a Rust core, `ceradoc-rs`, which executes
 the grammar through parsanol and applies the embedded model-bindings table
@@ -67,11 +84,20 @@ without a Ruby runtime in the loop. The model schema is shared
 runtime-neutrally between the Ruby models, the Rust crate and the generated
 TypeScript types.
 
+The crate *is* the engine: Ruby, Python and TypeScript/JavaScript bind it, so
+all four runtimes parse with the same sealed `.parg` grammars against the same
+canonical document model. Each ships from its own repository — Ruby
+(`ceradoc` on RubyGems, the reference implementation with a native extension),
+Rust (`ceradoc` on crates.io), Python (`ceradoc` on PyPI, a pyo3 binding) and
+TypeScript/WebAssembly (`ceradoc` on npm, a wasm-bindgen binding). Current
+versions are in [the runtimes section](/#runtimes).
+
 The AsciiDoc parse lane routes through the native engine when its binding is
-built and falls back to the pure-Ruby lane otherwise. Native bindings ship
-from their runtime repositories: Ruby (`ceradoc` on RubyGems), Python
-(`ceradoc` on PyPI), TypeScript/WebAssembly (`ceradoc` on npm), all backed by
-the `ceradoc-rs` core.
+built and falls back to the pure-Ruby lane otherwise. LaTeX and Selagraph
+cannot yet use the engine's declarative bindings lane — the hooks they need
+live in the Rust core, tracked as
+[ceradoc-rs#30](https://github.com/ceradoc/ceradoc-rs/issues/30) — so those two
+formats parse through the Parsanol PARG artifact lane.
 
 ## The harness
 
@@ -83,6 +109,7 @@ shrink. See [the round-trip guarantee](/guide/round-trip).
 ## Adding a format
 
 A format is a typed parsing model, a grammar where one is needed, and two
-transformers (`ToCoreModel` and `FromCoreModel`). Input-only formats such as
-LaTeX implement the parse direction and convert through the CoreModel to any
-target. No hub changes. That is the hub-and-spoke contract.
+transformers (`ToCoreModel` and `FromCoreModel`). A front implements the parse
+direction and, where the format can be written back, the rebuild direction;
+anything it can express converts through the CoreModel to every other target.
+No hub changes. That is the hub-and-spoke contract.

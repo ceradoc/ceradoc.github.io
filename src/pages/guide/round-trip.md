@@ -1,7 +1,7 @@
 ---
 layout: ../../layouts/Markdown.astro
 title: The round-trip guarantee
-description: What "sealed" means — idempotence, the corpus, and the shrinking catalogue.
+description: What "sealed" means — idempotence, the corpus, the shrinking catalogue, and the limits Ceradoc states up front.
 ---
 
 # The round-trip guarantee
@@ -41,3 +41,19 @@ failure means the CoreModel itself changed across the round trip; a
   are carried by the CoreModel as first-class typed slots.
 - When a guarantee cannot hold for a construct, the guarantee is stated as
   an envelope in the documentation instead of being implied.
+
+## Stated limits
+
+The envelope, as it stands today. These are known, tracked, and stated here
+rather than left to be discovered:
+
+- **Citations into AsciiDoc or Markdown** — neither format can express a
+  citation, so a citation degrades to a cross-reference when it is converted
+  into either of them. Nothing is invented to fill the gap.
+- **reStructuredText normalization** — a simple table round-trips as a grid
+  table, and a non-docinfo field list round-trips as a definition list.
+- **The declarative bindings lane** — LaTeX and Selagraph cannot yet use it,
+  because the hooks they need live in the Rust core
+  ([ceradoc-rs#30](https://github.com/ceradoc/ceradoc-rs/issues/30)). Both
+  parse through the Parsanol PARG artifact lane meanwhile; the grammars and the
+  CoreModel transforms are the same either way.

@@ -2,49 +2,120 @@
 import Base from "../layouts/Base.astro";
 import SealMark from "../components/SealMark.astro";
 
-const modules = [
+const formats = [
   {
-    name: "Ceradoc::CoreModel",
-    role: "The canonical hub — the typed document model every format passes through",
+    name: "AsciiDoc",
+    ext: ".adoc",
+    role: "The authoring format of the standards world — a compiled grammar, read into the hub and rebuilt from it.",
   },
   {
-    name: "Ceradoc::AsciiDoc",
-    role: "AsciiDoc front — compiled PARG grammar, parse to CoreModel, rebuild from CoreModel",
+    name: "Markdown",
+    ext: ".md",
+    role: "CommonMark with the constructs documents actually carry — compiled grammar, both directions.",
   },
   {
-    name: "Ceradoc::Markdown",
-    role: "Markdown front — compiled PARG grammar, parse to CoreModel, rebuild from CoreModel",
+    name: "CHAM",
+    ext: ".cham.md / .cham.adoc",
+    role: "One typed model for both CHAM representations, with CJK marker profiles.",
   },
   {
-    name: "Ceradoc::Cham",
-    role: "CHAM front — one typed model for cham.md and cham.adoc, with CJK marker profiles",
+    name: "LaTeX",
+    ext: ".tex",
+    role: "A 210-line structural grammar and 37 typed model classes. \\cite round-trips as \\cite.",
   },
   {
-    name: "Ceradoc::Latex",
-    role: "LaTeX front — sealed PARG tokenizer and typed parsing model lifted through the hub",
+    name: "reStructuredText",
+    ext: ".rst",
+    role: "New — a structural grammar and 41 typed classes, with transforms both ways through the hub.",
   },
   {
-    name: "Ceradoc::Html",
-    role: "HTML press — the CoreModel rendered into clean, styled markup",
+    name: "Selagraph",
+    ext: ".sel",
+    role: "New, and implemented here first — a ~300-line structural grammar and 49 typed classes for the syntax whose semantics are open-ended by design.",
   },
   {
-    name: "Ceradoc::Docx",
-    role: "DOCX press — the CoreModel parsed from and pressed into WordprocessingML",
+    name: "HTML",
+    ext: ".html",
+    role: "Read with Leptris, and pressed back out as clean, styled markup.",
   },
   {
-    name: "Ceradoc::Mirror",
-    role: "ProseMirror-compatible JSON and YAML mirror of the CoreModel",
+    name: "DOCX",
+    ext: ".docx",
+    role: "WordprocessingML, in and out through Uniword.",
+  },
+  {
+    name: "ODT",
+    ext: ".odt",
+    role: "OpenDocument text, in and out of the same hub.",
+  },
+  {
+    name: "OSCAL",
+    ext: ".oscal.json",
+    role: "NIST OSCAL security catalogs, read into the hub and pressed back out.",
+  },
+  {
+    name: "Mirror",
+    ext: ".mirror.json",
+    role: "The CoreModel as ProseMirror-compatible JSON and YAML — the editor bridge.",
   },
 ];
 
-const fronts = [
-  { name: "AsciiDoc", ext: ".adoc" },
-  { name: "Markdown", ext: ".md" },
-  { name: "CHAM", ext: ".cham.md / .cham.adoc" },
-  { name: "LaTeX", ext: ".tex" },
+const fronts = formats;
+
+const presses = [
+  "HTML",
+  "DOCX",
+  "ODT",
+  "OSCAL",
+  "AsciiDoc",
+  "Markdown",
+  "CHAM",
+  "LaTeX",
+  "reStructuredText",
+  "Selagraph",
+  "ProseMirror",
 ];
 
-const presses = ["HTML", "DOCX", "AsciiDoc", "Markdown", "CHAM", "ProseMirror"];
+const runtimes = [
+  {
+    runtime: "Ruby",
+    package: "ceradoc",
+    version: "3.0.26",
+    registry: "RubyGems",
+    href: "https://rubygems.org/gems/ceradoc",
+    role: "The reference implementation, with a native extension.",
+  },
+  {
+    runtime: "Rust",
+    package: "ceradoc",
+    version: "0.1.3",
+    registry: "crates.io",
+    href: "https://crates.io/crates/ceradoc",
+    role: "The core: the sealed-PARG engine, a typed IR, and the CoreModel transforms and serializers.",
+  },
+  {
+    runtime: "Python",
+    package: "ceradoc",
+    version: "0.1.3",
+    registry: "PyPI",
+    href: "https://pypi.org/project/ceradoc/",
+    role: "A pyo3 binding of the Rust core.",
+  },
+  {
+    runtime: "TypeScript / JavaScript",
+    package: "ceradoc",
+    version: "0.1.2",
+    registry: "npm",
+    href: "https://www.npmjs.com/package/ceradoc",
+    role: "A wasm-bindgen binding of the Rust core.",
+  },
+];
+
+const limits = [
+  "LaTeX and Selagraph cannot yet use the engine's declarative bindings lane — the hooks they need live in the Rust core, tracked as ceradoc-rs#30 — so both parse through the Parsanol PARG artifact lane.",
+  "reStructuredText round-trips a simple table as a grid table, and a non-docinfo field list as a definition list.",
+  "AsciiDoc and Markdown cannot express a citation, so a citation degrades to a cross-reference when it is converted into either of them.",
+];
 
 const graphFeatures = [
   {
@@ -90,8 +161,9 @@ const seals = [
       <span class="font-semibold text-ink">Cera</span> is Latin for
       <i>wax</i> — the sealing wax pressed into documents to mark them
       authentic. <span class="font-semibold text-ink">Ceradoc</span> parses
-      AsciiDoc, Markdown, CHAM and LaTeX into one canonical CoreModel, then presses that
-      model into any format: faithful, verifiable, round-trip-intact.
+      AsciiDoc, Markdown, HTML, DOCX, ODT, OSCAL, CHAM, LaTeX,
+      reStructuredText and Selagraph into one canonical CoreModel, then presses
+      that model into any format: faithful, verifiable, round-trip-intact.
     </p>
     <div class="mt-8 flex flex-wrap justify-center gap-4">
       <a
@@ -105,6 +177,12 @@ const seals = [
         class="rounded-lg border border-line px-6 py-3 font-medium text-ink transition hover:border-dim"
       >
         Source on GitHub
+      </a>
+      <a
+        href="/docs/"
+        class="rounded-lg border border-line px-6 py-3 font-medium text-ink transition hover:border-dim"
+      >
+        Read the specifications
       </a>
     </div>
   </section>
@@ -148,13 +226,47 @@ const seals = [
           presses faithful documents into every target.
         </p>
         <p class="mt-2 text-sm text-dim">
-          The same sealed grammars also run on a Rust core,
-          <code class="font-mono text-ink">ceradoc-rs</code>, with native Ruby,
-          Python and WebAssembly/TypeScript bindings — see
-          <a href="/guide/architecture" class="text-patina hover:underline">the architecture</a>.
+          Alongside the formats sits native-language markup normalization for
+          CJK input, so documents written in Chinese, Japanese and Korean
+          markup arrive at the same hub.
+        </p>
+        <p class="mt-2 text-sm text-dim">
+          One engine, four runtimes: the same sealed grammars run on the Rust
+          core, <code class="font-mono text-ink">ceradoc-rs</code>, bound from
+          Ruby, Python and TypeScript/JavaScript — see
+          <a href="#runtimes" class="text-patina hover:underline">the runtimes</a>
+          and <a href="/guide/architecture" class="text-patina hover:underline">the architecture</a>.
         </p>
       </div>
     </div>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-6 py-12">
+    <h2 class="font-display text-2xl font-black">A superset, not a fork</h2>
+    <p class="mt-2 leading-relaxed text-dim">
+      Every Ceradoc front parses an <span class="font-semibold text-ink">extendable
+      superset</span> of its markup language. A document can therefore carry an
+      open-defined set of expanded semantics, and a new semantic type is declared
+      data — not a parser change.
+    </p>
+    <p class="mt-3 leading-relaxed text-dim">
+      <a href="https://www.selagraph.org" class="text-patina hover:underline">Selagraph</a>
+      is where that idea is native rather than retrofitted. A document declares the
+      semantic vocabularies it draws on (<code class="font-mono text-ink">use iso-standard</code>),
+      configures them in-document, gives its blocks explicit namespaced semantic types
+      (<code class="font-mono text-ink">~~ Scope</code> with
+      <code class="font-mono text-ink">type: iso-standard.section.scope</code>),
+      carries structured metadata blocks, interpolates typed references, and writes
+      terms, cross-references and review annotations as constructs. Ceradoc holds a
+      declared semantic type as data in the CoreModel, so the vocabulary can grow
+      without the engine changing.
+    </p>
+    <p class="mt-3 text-sm text-dim">
+      The principle is specified, not implied: seven Ceradoc specifications (CD 1–CD 7)
+      cover the generic document model, the superset principle, and the AsciiDoc,
+      Markdown, LaTeX, reStructuredText and Selagraph supersets at
+      <a href="/docs/" class="text-patina hover:underline">www.ceradoc.org/docs/</a>.
+    </p>
   </section>
 
   <section class="mx-auto max-w-5xl px-6 py-12">
@@ -186,7 +298,7 @@ const seals = [
   </section>
 
   <section class="mx-auto max-w-5xl px-6 py-12">
-    <h2 class="font-display text-2xl font-black">One gem, every press</h2>
+    <h2 class="font-display text-2xl font-black">One gem, every format</h2>
     <p class="mt-2 text-dim">
       Everything ships in the one <code class="font-mono text-ink">ceradoc</code>
       gem — the hub, the format fronts and the presses. The former per-format
@@ -199,24 +311,96 @@ const seals = [
     </p>
     <div class="mt-6 grid gap-4 md:grid-cols-2">
       {
-        modules.map((mod) => (
+        formats.map((format) => (
           <div class="rounded-xl border border-line bg-panel p-6">
             <div class="flex items-baseline justify-between gap-4">
-              <code class="font-mono font-semibold text-ink">{mod.name}</code>
+              <span class="font-display font-bold text-ink">{format.name}</span>
+              <code class="font-mono text-xs text-dim">{format.ext}</code>
             </div>
-            <p class="mt-2 text-sm leading-relaxed text-dim">{mod.role}</p>
+            <p class="mt-2 text-sm leading-relaxed text-dim">{format.role}</p>
           </div>
         ))
       }
     </div>
+  </section>
+
+  <section id="runtimes" class="mx-auto max-w-5xl px-6 py-12">
+    <h2 class="font-display text-2xl font-black">Four runtimes, one engine</h2>
+    <p class="mt-2 leading-relaxed text-dim">
+      The Rust crate is the engine. Ruby, Python and TypeScript/JavaScript bind
+      that same engine — the same sealed <code class="font-mono text-ink">.parg</code>
+      grammars, the same typed IR, the same canonical document model — so a document
+      is parsed the same way in every runtime. All four are published; the versions
+      below are the current release on each registry.
+    </p>
+    <div class="mt-6 overflow-x-auto rounded-xl border border-line bg-panel">
+      <table class="w-full min-w-[46rem] text-left text-sm">
+        <thead>
+          <tr class="border-b border-line">
+            <th class="px-4 py-3 font-mono text-xs uppercase tracking-widest text-dim">Runtime</th>
+            <th class="px-4 py-3 font-mono text-xs uppercase tracking-widest text-dim">Package</th>
+            <th class="px-4 py-3 font-mono text-xs uppercase tracking-widest text-dim">Version</th>
+            <th class="px-4 py-3 font-mono text-xs uppercase tracking-widest text-dim">Registry</th>
+            <th class="px-4 py-3 font-mono text-xs uppercase tracking-widest text-dim">What it is</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            runtimes.map((runtime) => (
+              <tr class="border-b border-line last:border-b-0">
+                <td class="px-4 py-3 font-semibold text-ink">{runtime.runtime}</td>
+                <td class="px-4 py-3"><code class="font-mono text-ink">{runtime.package}</code></td>
+                <td class="px-4 py-3 font-mono text-ink">{runtime.version}</td>
+                <td class="px-4 py-3">
+                  <a href={runtime.href} class="text-patina hover:underline">{runtime.registry}</a>
+                </td>
+                <td class="px-4 py-3 text-dim">{runtime.role}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
     <p class="mt-4 text-sm text-dim">
-      <a href="https://rubygems.org/gems/ceradoc" class="text-patina hover:underline">ceradoc on RubyGems</a>
+      The Ruby gem loads the native Rust engine by default and falls back to a
+      pure-Ruby lane. Sources:
+      <a href="https://github.com/ceradoc/ceradoc-ruby" class="text-patina hover:underline">ceradoc-ruby</a>
       <span class="mx-2">·</span>
-      <a href="https://pypi.org/project/ceradoc/" class="text-patina hover:underline">PyPI</a>
+      <a href="https://github.com/ceradoc/ceradoc-rs" class="text-patina hover:underline">ceradoc-rs</a>
       <span class="mx-2">·</span>
-      <a href="https://www.npmjs.com/package/ceradoc" class="text-patina hover:underline">npm</a>
+      <a href="https://github.com/ceradoc/ceradoc-py" class="text-patina hover:underline">ceradoc-py</a>
       <span class="mx-2">·</span>
-      <a href="https://github.com/ceradoc/ceradoc-ruby" class="text-patina hover:underline">source on GitHub</a>
+      <a href="https://github.com/ceradoc/ceradoc-ts" class="text-patina hover:underline">ceradoc-ts</a>
+    </p>
+    <p class="mt-2 text-sm text-dim">
+      Selagraph, the newest front, has its own site at
+      <a href="https://www.selagraph.org" class="text-patina hover:underline">www.selagraph.org</a>.
+    </p>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-6 py-12">
+    <h2 class="font-display text-2xl font-black">What does not hold yet</h2>
+    <p class="mt-2 text-dim">
+      Stated here rather than discovered later — an envelope is part of the
+      guarantee.
+    </p>
+    <ul class="mt-4 space-y-3 text-sm leading-relaxed text-dim">
+      {
+        limits.map((limit) => (
+          <li class="rounded-xl border border-line bg-panel p-4">{limit}</li>
+        ))
+      }
+    </ul>
+    <p class="mt-4 text-sm text-dim">
+      <a
+        href="https://github.com/ceradoc/ceradoc-rs/issues/30"
+        class="text-patina hover:underline"
+      >
+        ceradoc-rs#30
+      </a>
+      tracks the binding hooks, and
+      <a href="/guide/round-trip" class="text-patina hover:underline">the round-trip guarantee</a>
+      explains how divergences are catalogued.
     </p>
   </section>
 

@@ -8,12 +8,13 @@ interface Props {
 
 const {
   title,
-  description = "Ceradoc — the seal of interoperable document information. Parse AsciiDoc, Markdown, CHAM and LaTeX, harmonize through a canonical CoreModel, and press faithful documents into any format.",
+  description = "Ceradoc — the seal of interoperable document information. Parse AsciiDoc, Markdown, HTML, DOCX, ODT, OSCAL, CHAM, LaTeX, reStructuredText and Selagraph, harmonize through a canonical CoreModel, and press faithful documents into any format.",
 } = Astro.props;
 
 const links = [
   { href: "/guide/getting-started", label: "Get started" },
   { href: "/guide/", label: "Documentation" },
+  { href: "/docs/", label: "Specifications" },
   { href: "/blog/", label: "Blog" },
   { href: "/about", label: "About" },
 ];
@@ -156,7 +157,11 @@ function isActive(href: string) {
       <p class="mt-2">
         <a href="https://github.com/ceradoc/ceradoc-ruby" class="text-patina hover:underline">Monorepo</a>
         <span class="mx-2">·</span>
+        <a href="/docs/" class="text-patina hover:underline">Specifications</a>
+        <span class="mx-2">·</span>
         <a href="https://www.ceradoc.org/ceradoc-ruby/" class="text-patina hover:underline">API documentation</a>
+        <span class="mx-2">·</span>
+        <a href="https://crates.io/crates/ceradoc" class="text-patina hover:underline">crates.io</a>
         <span class="mx-2">·</span>
         <a href="https://rubygems.org/gems/ceradoc" class="text-patina hover:underline">RubyGems</a>
         <span class="mx-2">·</span>

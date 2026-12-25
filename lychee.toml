@@ -6,11 +6,14 @@ max_cache_age = "1d"
 
 include_verbatim = true
 
-# The docs subpath is deployed separately (monorepo Pages project);
-# lychee runners intermittently see transient 404s on it.
+# Subtrees served by sibling GitHub Pages deployments under the same origin:
+# the API docs at /ceradoc-ruby/ and the Ceradoc specification site at /docs/.
+# Neither is part of this build, so a relative link to them resolves to a file
+# that does not exist here.
 exclude = [
   "^https://www\\.ceradoc\\.org",
   "^https://ceradoc\\.github\\.io/ceradoc",
   "^https://www\\.npmjs\\.com/",
   "^mailto:",
+  "/dist/docs/?$",
 ]
