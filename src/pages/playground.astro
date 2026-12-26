@@ -1,6 +1,6 @@
 ---
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 import Base from "../layouts/Base.astro";
 import Playground from "../components/Playground.vue";
 import {
@@ -8,11 +8,12 @@ import {
   playgroundFormats,
 } from "../data/playground-examples.mjs";
 
-// The engine version this page ships with is the installed package's own.
+// The engine version this page ships with is the installed package's own,
+// read from the project root the build runs in.
 let engineVersion = "";
 try {
-  const pkgUrl = new URL("../../node_modules/ceradoc/package.json", import.meta.url);
-  engineVersion = JSON.parse(readFileSync(fileURLToPath(pkgUrl), "utf8")).version;
+  const manifest = resolve(process.cwd(), "node_modules/ceradoc/package.json");
+  engineVersion = JSON.parse(readFileSync(manifest, "utf8")).version;
 } catch {
   engineVersion = "";
 }
