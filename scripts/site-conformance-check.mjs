@@ -24,7 +24,7 @@
 //
 // Baseline enforced:
 //   1. Required routes serve content: /, /privacy/, /terms/, 404 handling,
-//      sitemap, robots, and the NewsML-G2 feed.
+//      sitemap, robots, the NewsML-G2 feed, and the playground.
 //   2. Home page carries the network chrome: Ribose attribution, copyright,
 //      ribose.com link, GitHub link, theme toggle, mobile nav, content
 //      license link.
@@ -33,13 +33,30 @@
 //      rather than hides.
 //   4. Internal links resolve: every local href in the built HTML maps to a
 //      file (directory mode) or returns a non-error response (URL mode).
+//   5. The playground is sealed against the engine: every example runs through
+//      the published `ceradoc` package in Node and must reproduce the sealed
+//      CoreModel, canonical form and conversion byte-for-byte; the format list
+//      must match what that engine really converts; and the built page must
+//      ship the island, the examples and the same-origin WebAssembly binary.
 
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { join, relative, resolve, sep } from "node:path";
+import { basename, join, relative, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
+
+import {
+  playgroundExamples,
+  playgroundFormats,
+} from "../src/data/playground-examples.mjs";
+import { playgroundVectors } from "../src/data/playground-vectors.mjs";
 
 const REQUIRED_ROUTES = [
   { id: "home", label: "/", routes: ["/"] },
+  {
+    id: "playground",
+    label: "/playground/ (or /playground)",
+    routes: ["/playground/", "/playground"],
+  },
   {
     id: "privacy",
     label: "/privacy/ (or /privacy)",
@@ -71,6 +88,8 @@ const GROUP_ELEMENTS = "Home page elements";
 const GROUP_CONTENT = "Page content";
 const GROUP_CLAIMS = "Claims stay within what shipped";
 const GROUP_LINKS = "Internal link integrity";
+const GROUP_ENGINE = "Playground examples match the sealed vectors";
+const GROUP_WIRING = "Playground page wiring";
 
 // Selagraph's interpretive layer is specified and in progress in
 // ceradoc-ruby#630; no page may claim it ships. The rest guard against
@@ -194,6 +213,30 @@ const CONTENT_ROUTES = [
       "two modes",
       "ceradoc-ruby#630",
     ],
+  },
+  {
+    id: "playground",
+    route: "/playground/",
+    file: "playground/index.html",
+    includes: [
+      "Playground",
+      "Press a document",
+      "CoreModel JSON",
+      "Diagnostics",
+      "Round trip",
+      "Format reach",
+      "Live on this page",
+      "Not on this page",
+      "WebAssembly",
+      "ceradoc-ruby#672",
+      // One card per format the site claims, reached or not.
+      {
+        pattern: /Live on this page|Not on this page/g,
+        min: playgroundFormats.length,
+        label: "one reach card per format",
+      },
+    ],
+    hrefs: ["/guide/round-trip", "/guide/getting-started"],
   },
 ];
 
@@ -1186,6 +1229,426 @@ async function checkRemote() {
 }
 
 // ---------------------------------------------------------------------------
+// Playground: the engine reproduces the sealed vectors, and the page is wired.
+// ---------------------------------------------------------------------------
+
+function sha256(text) {
+  return createHash("sha256").update(text).digest("hex");
+}
+
+// The sealed CoreModel text was written by the Ruby side, whose key order
+// differs from the WASM engine's; the models are compared by value, key order
+// aside, and any drift is reported at the first differing path.
+function firstDifference(engineValue, sealedValue, path = "$") {
+  if (engineValue === sealedValue) return null;
+  if (
+    typeof engineValue !== typeof sealedValue ||
+    engineValue === null ||
+    sealedValue === null ||
+    typeof engineValue !== "object"
+  ) {
+    return `${path}: engine ${JSON.stringify(engineValue)?.slice(0, 60)} vs sealed ${JSON.stringify(sealedValue)?.slice(0, 60)}`;
+  }
+  const engineKeys = Object.keys(engineValue);
+  const sealedKeys = Object.keys(sealedValue);
+  for (const key of engineKeys) {
+    if (!sealedKeys.includes(key)) {
+      return `${path}.${key}: only in the engine output`;
+    }
+  }
+  for (const key of sealedKeys) {
+    if (!engineKeys.includes(key)) {
+      return `${path}.${key}: only in the sealed vector`;
+    }
+  }
+  for (const key of engineKeys) {
+    const found = firstDifference(
+      engineValue[key],
+      sealedValue[key],
+      `${path}.${key}`,
+    );
+    if (found) return found;
+  }
+  return null;
+}
+
+function countModelNodes(value, seen = new Set()) {
+  let count = 0;
+  if (Array.isArray(value)) {
+    for (const item of value) count += countModelNodes(item, seen);
+    return count;
+  }
+  if (value && typeof value === "object") {
+    if (seen.has(value)) return 0;
+    seen.add(value);
+    if (typeof value.type === "string") count += 1;
+    for (const key of Object.keys(value)) {
+      count += countModelNodes(value[key], seen);
+    }
+  }
+  return count;
+}
+
+async function checkPlaygroundEngine() {
+  const toCore = (engine, text, format) =>
+    format === "asciidoc"
+      ? engine.parseToCore(text)
+      : engine.parseMarkdownToCore(text);
+  const fromCore = (engine, core, format) =>
+    format === "asciidoc"
+      ? engine.serializeCoreToAsciidoc(core)
+      : engine.serializeCoreToMarkdown(core);
+  const describe = (err) =>
+    err && typeof err.message === "string" ? err.message : String(err);
+
+  let initCeradoc;
+  try {
+    ({ initCeradoc } = await import("ceradoc"));
+  } catch (err) {
+    fail(
+      GROUP_ENGINE,
+      "the published ceradoc package loads in Node",
+      `${describe(err)} (run npm ci)`,
+    );
+    return;
+  }
+
+  let engine;
+  try {
+    engine = await initCeradoc();
+  } catch (err) {
+    fail(
+      GROUP_ENGINE,
+      "the engine initializes from the installed package",
+      describe(err),
+    );
+    return;
+  }
+  pass(
+    GROUP_ENGINE,
+    "the engine initializes from the installed package",
+    `${playgroundExamples.length} examples`,
+  );
+
+  // The format list must say exactly what this engine converts: a format
+  // marked reached converts, a format marked unreached does not.
+  const reachProblems = [];
+  for (const format of playgroundFormats) {
+    let converts = true;
+    try {
+      engine.convert(`${format.id} probe`, format.id, format.id);
+    } catch {
+      converts = false;
+    }
+    if (converts !== Boolean(format.reached)) {
+      reachProblems.push(
+        `${format.id}: ${format.reached ? "marked reached but does not convert" : "marked unreached but converts"}`,
+      );
+    }
+  }
+  if (reachProblems.length) {
+    fail(
+      GROUP_ENGINE,
+      "the format list matches what the engine converts",
+      `${reachProblems.length} wrong`,
+      reachProblems,
+    );
+  } else {
+    const reached = playgroundFormats.filter((f) => f.reached);
+    pass(
+      GROUP_ENGINE,
+      "the format list matches what the engine converts",
+      `${reached.length} reached, ${playgroundFormats.length - reached.length} disabled`,
+    );
+  }
+
+  // Every example is sealed, and every sealed vector is shown.
+  const exampleIds = new Set(playgroundExamples.map((e) => e.id));
+  const vectorIds = Object.keys(playgroundVectors);
+  const unsealed = playgroundExamples
+    .filter((e) => !playgroundVectors[e.id])
+    .map((e) => e.id);
+  const unshown = vectorIds.filter((id) => !exampleIds.has(id));
+  if (unsealed.length || unshown.length) {
+    fail(
+      GROUP_ENGINE,
+      "every example is sealed and every sealed vector is shown",
+      [
+        unsealed.length ? `unsealed: ${unsealed.join(", ")}` : null,
+        unshown.length ? `sealed but not shown: ${unshown.join(", ")}` : null,
+      ]
+        .filter(Boolean)
+        .join("; "),
+    );
+  } else {
+    pass(
+      GROUP_ENGINE,
+      "every example is sealed and every sealed vector is shown",
+      `${exampleIds.size} examples`,
+    );
+  }
+
+  // The sealed bytes are self-consistent before they are used as the oracle.
+  const integrityProblems = [];
+  for (const id of vectorIds) {
+    const vector = playgroundVectors[id];
+    if (vector.hubJson && sha256(vector.hubJson) !== vector.hubSha256) {
+      integrityProblems.push(`${id}: CoreModel text does not match hubSha256`);
+    }
+    if (sha256(vector.canonical) !== vector.canonicalSha256) {
+      integrityProblems.push(
+        `${id}: canonical text does not match canonicalSha256`,
+      );
+    }
+    if (
+      vector.conversion &&
+      sha256(vector.conversion.text) !== vector.conversion.sha256
+    ) {
+      integrityProblems.push(
+        `${id}: conversion text does not match conversion.sha256`,
+      );
+    }
+    const example = playgroundExamples.find((e) => e.id === id);
+    const expectedInput = vector.projectionOf
+      ? vector.sourceSha256
+      : vector.inputSha256;
+    if (example && sha256(example.source) !== expectedInput) {
+      integrityProblems.push(`${id}: example source does not match its sha256`);
+    }
+  }
+  if (integrityProblems.length) {
+    fail(
+      GROUP_ENGINE,
+      "the sealed vectors are self-consistent",
+      `${integrityProblems.length} problems`,
+      integrityProblems,
+    );
+  } else {
+    pass(
+      GROUP_ENGINE,
+      "the sealed vectors are self-consistent",
+      `${vectorIds.length} vectors`,
+    );
+  }
+
+  // The engine reproduces each sealed vector through the page's own lanes:
+  // text → CoreModel → text.
+  for (const example of playgroundExamples) {
+    const vector = playgroundVectors[example.id];
+    const label = `${example.id}: ${example.format} → CoreModel → ${example.format}`;
+    if (!vector) {
+      fail(GROUP_ENGINE, label, "no sealed vector");
+      continue;
+    }
+    const problems = [];
+    let core;
+    let canonical;
+    try {
+      core = toCore(engine, example.source, example.format);
+    } catch (err) {
+      fail(GROUP_ENGINE, label, `parse failed: ${describe(err)}`);
+      continue;
+    }
+    if (vector.hubJson) {
+      const drift = firstDifference(core, JSON.parse(vector.hubJson));
+      if (drift) problems.push(`CoreModel drift at ${drift}`);
+    } else if (vector.projectionOf) {
+      // A projection is the canonical form of another vector shown as an
+      // example in its own right; it carries no CoreModel of its own, so it
+      // is pinned through the vector it projects instead.
+      const base = playgroundVectors[vector.projectionOf];
+      if (!base || !base.hubJson) {
+        problems.push(`projects ${vector.projectionOf}, which has no sealed CoreModel`);
+      } else if (base.canonical !== example.source) {
+        problems.push(
+          "source is not the canonical form of the vector it projects",
+        );
+      }
+    } else {
+      problems.push("no sealed CoreModel to compare");
+    }
+    try {
+      canonical = fromCore(engine, core, example.format);
+    } catch (err) {
+      problems.push(`serialize failed: ${describe(err)}`);
+    }
+    if (canonical !== undefined) {
+      if (canonical !== vector.canonical) {
+        problems.push(
+          `canonical output drift (engine sha256 ${sha256(canonical).slice(0, 12)}, sealed ${vector.canonicalSha256.slice(0, 12)})`,
+        );
+      }
+      try {
+        const again = fromCore(
+          engine,
+          toCore(engine, canonical, example.format),
+          example.format,
+        );
+        if (again !== canonical) {
+          problems.push("the sealed canonical form is not a fixed point");
+        }
+      } catch (err) {
+        problems.push(`the canonical form does not re-parse: ${describe(err)}`);
+      }
+    }
+    if (vector.conversion) {
+      const target = vector.conversion.format;
+      try {
+        const converted = fromCore(engine, core, target);
+        if (converted !== vector.conversion.text) {
+          problems.push(
+            `conversion drift ${example.format} → ${target} (engine sha256 ${sha256(converted).slice(0, 12)}, sealed ${vector.conversion.sha256.slice(0, 12)})`,
+          );
+        }
+      } catch (err) {
+        problems.push(
+          `conversion failed ${example.format} → ${target}: ${describe(err)}`,
+        );
+      }
+    }
+    if (problems.length) {
+      fail(GROUP_ENGINE, label, problems[0], problems.slice(1));
+    } else {
+      pass(
+        GROUP_ENGINE,
+        label,
+        `CoreModel ${countModelNodes(core)} nodes, canonical sha256 ${vector.canonicalSha256.slice(0, 12)}${vector.conversion ? `, conversion to ${vector.conversion.format} sha256 ${vector.conversion.sha256.slice(0, 12)}` : ""}`,
+      );
+    }
+  }
+}
+
+function walkAllFiles(dir, out) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      walkAllFiles(full, out);
+    } else if (entry.isFile()) {
+      out.push(full);
+    }
+  }
+}
+
+function checkPlaygroundWiring(root) {
+  const page = findFsFile(root, "/playground/");
+  const html = page ? readFileSync(page, "utf8") : "";
+  if (!html) {
+    fail(
+      GROUP_WIRING,
+      "the playground page mounts the engine island",
+      "no non-empty dist/playground/index.html",
+    );
+    return;
+  }
+  if (!/<astro-island\b[^>]*component-url=/i.test(html)) {
+    fail(
+      GROUP_WIRING,
+      "the playground page mounts the engine island",
+      "no <astro-island component-url=…> in the built page",
+    );
+  } else {
+    pass(
+      GROUP_WIRING,
+      "the playground page mounts the engine island",
+      `${Math.round(html.length / 1024)} KB of markup`,
+    );
+  }
+
+  const files = [];
+  walkAllFiles(root, files);
+  const scripts = files
+    .filter((file) => file.endsWith(".js"))
+    .map((file) => readFileSync(file, "utf8"));
+  const binaries = files.filter((file) => file.endsWith(".wasm"));
+  const served = binaries.filter((file) =>
+    scripts.some((text) => text.includes(basename(file))),
+  );
+  if (binaries.length === 0) {
+    fail(
+      GROUP_WIRING,
+      "the engine binary is emitted and referenced same-origin",
+      "no .wasm under the built site",
+    );
+  } else if (served.length === 0) {
+    fail(
+      GROUP_WIRING,
+      "the engine binary is emitted and referenced same-origin",
+      `${binaries.map((file) => relativeToRoot(root, file)).join(", ")} referenced by no script`,
+    );
+  } else {
+    pass(
+      GROUP_WIRING,
+      "the engine binary is emitted and referenced same-origin",
+      relativeToRoot(root, served[0]),
+    );
+  }
+
+  const bundle = scripts.join("\n");
+  const missing = playgroundExamples
+    .filter((example) => !bundle.includes(example.id))
+    .map((example) => example.id);
+  if (missing.length) {
+    fail(
+      GROUP_WIRING,
+      "every example is in the client bundle",
+      `missing: ${missing.join(", ")}`,
+    );
+  } else {
+    pass(
+      GROUP_WIRING,
+      "every example is in the client bundle",
+      `${playgroundExamples.length} examples`,
+    );
+  }
+
+  const staticExamples = playgroundExamples.filter((example) =>
+    html.includes(`value="${example.id}"`),
+  );
+  if (staticExamples.length !== playgroundExamples.length) {
+    fail(
+      GROUP_WIRING,
+      "every example is offered in the rendered page",
+      `missing: ${playgroundExamples.filter((e) => !staticExamples.includes(e)).map((e) => e.label).join(", ")}`,
+    );
+  } else {
+    pass(
+      GROUP_WIRING,
+      "every example is offered in the rendered page",
+      `${staticExamples.length} options`,
+    );
+  }
+
+  // The page names the engine version it ships with, and that version is the
+  // installed package's — a stale number would misstate what runs.
+  let installedVersion = "";
+  try {
+    const manifest = new URL("../node_modules/ceradoc/package.json", import.meta.url);
+    installedVersion = JSON.parse(readFileSync(manifest, "utf8")).version;
+  } catch {
+    installedVersion = "";
+  }
+  if (!installedVersion) {
+    fail(
+      GROUP_WIRING,
+      "the page states the installed engine version",
+      "node_modules/ceradoc/package.json could not be read",
+    );
+  } else if (!html.includes(installedVersion)) {
+    fail(
+      GROUP_WIRING,
+      "the page states the installed engine version",
+      `v${installedVersion} is not on the page`,
+    );
+  } else {
+    pass(
+      GROUP_WIRING,
+      "the page states the installed engine version",
+      `v${installedVersion}`,
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Report and entry point.
 // ---------------------------------------------------------------------------
 
@@ -1245,6 +1708,11 @@ if (opts.url) {
   await checkRemote();
 } else {
   checkFilesystem();
+  checkPlaygroundWiring(resolve(siteDir));
 }
+
+// The sealed vectors are compared against the engine in both modes: the
+// deployed page claims the engine this repository installs.
+await checkPlaygroundEngine();
 
 report();

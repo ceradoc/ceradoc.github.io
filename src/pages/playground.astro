@@ -1,0 +1,105 @@
+---
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import Base from "../layouts/Base.astro";
+import Playground from "../components/Playground.vue";
+import {
+  playgroundExamples,
+  playgroundFormats,
+} from "../data/playground-examples.mjs";
+
+// The engine version this page ships with is the installed package's own,
+// read from the project root the build runs in.
+let engineVersion = "";
+try {
+  const manifest = resolve(process.cwd(), "node_modules/ceradoc/package.json");
+  engineVersion = JSON.parse(readFileSync(manifest, "utf8")).version;
+} catch {
+  engineVersion = "";
+}
+
+const reached = playgroundFormats.filter((format) => format.reached);
+const unreached = playgroundFormats.filter((format) => !format.reached);
+const reachedNames = reached.map((format) => format.label).join(" and ");
+---
+
+<Base
+  title="Playground — Ceradoc"
+  description="Convert AsciiDoc and Markdown through the canonical CoreModel in your browser, with the CoreModel JSON, a round-trip check and a line diff. Nothing leaves the page."
+>
+  <section class="mx-auto max-w-6xl px-6 pt-16 pb-8">
+    <p class="font-mono text-xs uppercase tracking-widest text-dim">Playground</p>
+    <h1 class="mt-2 font-display text-4xl font-black tracking-tight md:text-5xl">
+      Press a document <span class="italic text-wax">in your browser</span>
+    </h1>
+    <p class="mt-4 max-w-3xl text-lg leading-relaxed text-dim">
+      Write {reachedNames} on the left and read it back as either, through the
+      canonical CoreModel. The published
+      <code class="font-mono text-ink">ceradoc</code> package
+      {engineVersion && <span class="font-mono text-ink">v{engineVersion}</span>}
+      runs as WebAssembly on this page: the document stays in your browser and
+      the binary is served from this same site.
+    </p>
+  </section>
+
+  <section class="mx-auto max-w-6xl px-6 pb-8" aria-label="Converter">
+    <Playground client:load />
+    <noscript>
+      <p class="rounded-2xl border border-line bg-panel p-6 leading-relaxed text-dim">
+        The converter needs JavaScript to run the engine in your browser. The
+        same conversion runs from the command line — see
+        <a href="/guide/getting-started" class="text-patina hover:underline">getting started</a>.
+      </p>
+    </noscript>
+  </section>
+
+  <section class="mx-auto max-w-6xl px-6 py-10" aria-labelledby="format-reach-heading">
+    <h2 id="format-reach-heading" class="font-display text-2xl font-black">Format reach</h2>
+    <p class="mt-2 max-w-3xl leading-relaxed text-dim">
+      This page reaches {reachedNames}: the JavaScript engine carries those two
+      grammars. The other {unreached.length} formats appear in the format lists
+      but are switched off, with the reason. They are not dropped — a format the
+      page cannot really convert is not offered as if it could.
+    </p>
+    <ul class="mt-6 grid gap-3 md:grid-cols-2">
+      {
+        playgroundFormats.map((format) => (
+          <li class="rounded-xl border border-line bg-panel p-4">
+            <p class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              <span class="font-display text-base font-black text-ink">{format.label}</span>
+              <span class="font-mono text-xs text-dim">{format.ext}</span>
+              <span
+                class={`ml-auto rounded-full border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider ${
+                  format.reached
+                    ? "border-patina/50 text-patina"
+                    : "border-line text-dim"
+                }`}
+              >
+                {format.reached ? "Live on this page" : "Not on this page"}
+              </span>
+            </p>
+            {format.reason && <p class="mt-2 text-sm leading-relaxed text-dim">{format.reason}</p>}
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="mx-auto max-w-6xl px-6 py-10" aria-labelledby="sealed-heading">
+    <h2 id="sealed-heading" class="font-display text-2xl font-black">What the examples are sealed against</h2>
+    <p class="mt-2 max-w-3xl leading-relaxed text-dim">
+      The {playgroundExamples.length} examples come from the round-trip vector
+      corpus. Each carries a sealed CoreModel, a sealed canonical form and,
+      where a fixture covers it, a sealed conversion. The site build runs every
+      example through the same published package in Node and compares the
+      results byte-for-byte; a drift fails the build before it ships, so the
+      page cannot silently convert differently from the engine it claims.
+    </p>
+    <p class="mt-3 max-w-3xl leading-relaxed text-dim">
+      See <a href="/guide/round-trip" class="text-patina hover:underline">the round-trip guarantee</a>
+      for what a fixed point means, and
+      <a href="https://github.com/ceradoc/ceradoc-ruby/issues/672" class="text-patina hover:underline">ceradoc-ruby#672</a>
+      for the work that tracks this page.
+    </p>
+  </section>
+</Base>
