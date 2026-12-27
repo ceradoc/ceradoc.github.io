@@ -11,8 +11,9 @@
 // - canonical: the sealed canonical round-trip output (source → CoreModel →
 //   source). A canonical form is a fixed point.
 // - conversion.text: the sealed conversion output where a fixture covers
-//   the example; markdown-man's Markdown → AsciiDoc output is pinned from
-//   the sealed hub through the serializer because no fixture covers it.
+//   the example; markdown-man's Markdown → AsciiDoc output and
+//   asciidoc-admonition's Markdown output are pinned from the sealed hub
+//   through the serializer because no fixture covers them.
 
 export const playgroundVectors = {
   "asciidoc-basic": {
@@ -167,9 +168,9 @@ output = doc.to_adoc
   "markdown-man": {
     vector: "markdown/hub/ceradoc-markdown/spec/fixtures/kramdown/man/example.text",
     inputSha256: "beb29cd7299f38dcbebd71417c4f0164bd5b5bb41455fa1aaf2267c6b3bac734",
-    hubSha256: "d79a7bdf731771ec13e523f80ebd53986399f2b60a0dcbf16083b99a9519e2a8",
-    hubJson: `{"type":"DocumentElement","title":"name(1) - description","children":[{"type":"SectionElement","title":"name(1) - description","element_attributes":[{"type":"ElementAttribute","name":"data-date","value":"November 2016"},{"type":"ElementAttribute","name":"data-extra","value":"Some extra data"}],"level":1,"children":[]},{"type":"SectionElement","title":"SYNOPSIS","level":2,"children":[]},{"type":"ParagraphBlock","children":[{"type":"MonospaceElement","children":[],"content":"name"},{"type":"TextContent","text":" ["},{"type":"MonospaceElement","children":[],"content":"OPTIONS"},{"type":"TextContent","text":"] "},{"type":"ItalicElement","children":[],"content":"arguments"},{"type":"TextContent","text":"..."}],"content":"\`name\` \\\\[\`OPTIONS\`\\\\] *arguments*...","callouts":[]},{"type":"SectionElement","title":"DESCRIPTION","level":2,"children":[]},{"type":"ParagraphBlock","children":[{"type":"TextContent","text":"This is a normal paragraph."}],"content":"This is a normal paragraph.","callouts":[]},{"type":"ListBlock","marker_type":"unordered","marker_level":1,"items":[{"type":"ListItem","children":[{"type":"TextContent","text":"A"}],"marker":"*","content":"A"},{"type":"ListItem","children":[{"type":"TextContent","text":"compact"}],"marker":"*","content":"compact"},{"type":"ListItem","children":[{"type":"TextContent","text":"list"}],"marker":"*","content":"list"},{"type":"ListItem","children":[{"type":"TextContent","text":"with multiple"}],"marker":"*","content":"with multiple"},{"type":"ListItem","children":[{"type":"TextContent","text":"items and"}],"marker":"*","content":"items and","nested_list":{"type":"ListBlock","marker_type":"unordered","marker_level":1,"items":[{"type":"ListItem","children":[],"marker":"*","content":"nested"}]}},{"type":"ListItem","children":[{"type":"TextContent","text":"as well"},{"type":"TextContent","text":"\\n"},{"type":"TextContent","text":"{:.compact}"}],"marker":"*","content":"as well\\n{:.compact}"}]},{"type":"QuoteBlock","children":[],"content":"blockquotes are fine\\n\\n1. numbered lists\\n\\n1. work too\\n1. and they\\n1. can be\\n      1. nested\\n\\n1. again","callouts":[]},{"type":"SourceBlock","children":[],"content":"Some fancy code\\n   going\\n     on\\n       here","callouts":[]},{"type":"DefinitionList","items":[{"type":"DefinitionItem","term":"\`-o\`\`--option\`","terms":["\`-o\`\`--option\`"],"definitions":["Description lists","are useful as well"],"attached_children":[]}]},{"type":"ParagraphBlock","children":[{"type":"TextContent","text":"And compact definition lists:"}],"content":"And compact definition lists:","callouts":[]},{"type":"DefinitionList","items":[{"type":"DefinitionItem","term":"\`o\`","terms":["\`o\`"],"definitions":["Option"],"attached_children":[]},{"type":"DefinitionItem","term":"\`k\`","terms":["\`k\`"],"definitions":["Key"],"attached_children":[]},{"type":"DefinitionItem","term":"\`v\`","terms":["\`v\`"],"definitions":["Value{:.compact}"],"attached_children":[]}]},{"type":"ParagraphBlock","element_attributes":[{"type":"ElementAttribute","name":"class","value":"center"}],"children":[{"type":"TextContent","text":"| tables | can | be | centered |"}],"content":"| tables | can | be | centered |","callouts":[]},{"type":"ParagraphBlock","children":[{"type":"TextContent","text":"|-----------------+------------+-----------------+----------------|"},{"type":"TextContent","text":"\\n"},{"type":"TextContent","text":"| Default aligned |Left aligned| Center aligned  | Right aligned  |"},{"type":"TextContent","text":"\\n"},{"type":"TextContent","text":"|-----------------|:-----------|:---------------:|---------------:|"},{"type":"TextContent","text":"\\n"},{"type":"TextContent","text":"| First body part |Second cell | Third cell      | fourth cell    |"},{"type":"TextContent","text":"\\n"},{"type":"TextContent","text":"| Second "},{"type":"ItalicElement","children":[],"content":"line"},{"type":"TextContent","text":"   |foo         | "},{"type":"BoldElement","children":[],"content":"strong"},{"type":"TextContent","text":"      | baz            |"},{"type":"TextContent","text":"\\n"},{"type":"TextContent","text":"| Third line      |"},{"type":"MonospaceElement","children":[],"content":"quux"},{"type":"TextContent","text":"      | baz             | bar            |"},{"type":"TextContent","text":"\\n"},{"type":"TextContent","text":"|-----------------+------------+-----------------+----------------|"},{"type":"TextContent","text":"\\n"},{"type":"TextContent","text":"| Second body     |            |                 |                |"},{"type":"TextContent","text":"\\n"},{"type":"TextContent","text":"| 2nd line        |            |                 |                |"},{"type":"TextContent","text":"\\n"},{"type":"TextContent","text":"|=================+============+=================+================|"},{"type":"TextContent","text":"\\n"},{"type":"TextContent","text":"| Footer row one  |            |                 |                |"},{"type":"TextContent","text":"\\n"},{"type":"TextContent","text":"| Footer row two  |            |                 |                |"},{"type":"TextContent","text":"\\n"},{"type":"TextContent","text":"|-----------------+------------+-----------------+----------------|"}],"content":"|-----------------+------------+-----------------+----------------|\\n| Default aligned |Left aligned| Center aligned  | Right aligned  |\\n|-----------------|:-----------|:---------------:|---------------:|\\n| First body part |Second cell | Third cell      | fourth cell    |\\n| Second *line*   |foo         | **strong**      | baz            |\\n| Third line      |\`quux\`      | baz             | bar            |\\n|-----------------+------------+-----------------+----------------|\\n| Second body     |            |                 |                |\\n| 2nd line        |            |                 |                |\\n|=================+============+=================+================|\\n| Footer row one  |            |                 |                |\\n| Footer row two  |            |                 |                |\\n|-----------------+------------+-----------------+----------------|","callouts":[]},{"type":"ParagraphBlock","children":[{"type":"TextContent","text":"Inline formatting like "},{"type":"ItalicElement","children":[],"content":"emphasis"},{"type":"TextContent","text":", "},{"type":"BoldElement","children":[],"content":"strong"},{"type":"TextContent","text":" and "},{"type":"MonospaceElement","children":[],"content":"code span"},{"type":"TextContent","text":" work"},{"type":"TextContent","text":"\\n"},{"type":"TextContent","text":"as ususal. "},{"type":"LinkElement","children":[],"content":"Links","target":"are_well.html","edges":[{"kind":"link","address":{"scheme":"anchor","target":"are_well.html"},"label":"Links","options":{"type":"LinkOptions"}}]},{"type":"TextContent","text":" work, too! As do\\\\"},{"type":"TextContent","text":"\\n"},{"type":"TextContent","text":"line breaks."}],"content":"Inline formatting like *emphasis*, **strong** and \`code span\` work\\nas ususal. [Links](are_well.html) work, too! As do\\\\\\\\\\nline breaks.","callouts":[]},{"type":"ParagraphBlock","children":[{"type":"TextContent","text":"Abbreviations like MD can be used but the abbreviation title is"},{"type":"TextContent","text":"\\n"},{"type":"TextContent","text":"ignored."}],"content":"Abbreviations like MD can be used but the abbreviation title is\\nignored.","callouts":[]},{"type":"Abbreviation","term":"MD","definition":"Markdown"},{"type":"ParagraphBlock","children":[{"type":"TextContent","text":"Math elements work $$\\\\lambda = 5$$ inline and in block form:"}],"content":"Math elements work $$\\\\lambda = 5$$ inline and in block form:","callouts":[]},{"type":"ParagraphBlock","children":[{"type":"TextContent","text":"$$\\\\lambda"},{"type":"TextContent","text":"_"},{"type":"TextContent","text":"5 = \\\\alpha + 4$$"}],"content":"$$\\\\lambda_5 = \\\\alpha + 4$$","callouts":[]}]}`,
-    canonicalSha256: "ea6bd523a767acdb7f167a78e81c0d1e663b760a85ffb149e59453b8a6327e91",
+    hubSha256: "144575db381481223f41f96bc73e3cf68e389bd723def8884707efd1a0c3e7e0",
+    hubJson: `{"type":"DocumentElement","title":"name(1) - description","children":[{"type":"SectionElement","title":"name(1) - description","element_attributes":[{"type":"ElementAttribute","name":"data-date","value":"November 2016"},{"type":"ElementAttribute","name":"data-extra","value":"Some extra data"}],"level":1,"children":[]},{"type":"SectionElement","title":"SYNOPSIS","level":2,"children":[]},{"type":"ParagraphBlock","children":[{"type":"MonospaceElement","children":[],"content":"name"},{"type":"TextContent","text":" ["},{"type":"MonospaceElement","children":[],"content":"OPTIONS"},{"type":"TextContent","text":"] "},{"type":"ItalicElement","children":[],"content":"arguments"},{"type":"TextContent","text":"..."}],"content":"\`name\` \\\\[\`OPTIONS\`\\\\] *arguments*...","callouts":[]},{"type":"SectionElement","title":"DESCRIPTION","level":2,"children":[]},{"type":"ParagraphBlock","children":[{"type":"TextContent","text":"This is a normal paragraph."}],"content":"This is a normal paragraph.","callouts":[]},{"type":"ListBlock","marker_type":"unordered","marker_level":1,"items":[{"type":"ListItem","children":[{"type":"TextContent","text":"A"}],"marker":"*","content":"A"},{"type":"ListItem","children":[{"type":"TextContent","text":"compact"}],"marker":"*","content":"compact"},{"type":"ListItem","children":[{"type":"TextContent","text":"list"}],"marker":"*","content":"list"},{"type":"ListItem","children":[{"type":"TextContent","text":"with multiple"}],"marker":"*","content":"with multiple","nested_list":{"type":"ListBlock","marker_type":"unordered","marker_level":1,"items":[{"type":"ListItem","children":[{"type":"TextContent","text":"items and"}],"marker":"*","content":"items and","nested_list":{"type":"ListBlock","marker_type":"unordered","marker_level":1,"items":[{"type":"ListItem","children":[{"type":"TextContent","text":"nested"}],"marker":"*","content":"nested"}]}}]}},{"type":"ListItem","children":[{"type":"TextContent","text":"as well"},{"type":"TextContent","text":"\\n"},{"type":"TextContent","text":"{:.compact}"}],"marker":"*","content":"as well\\n{:.compact}"}]},{"type":"QuoteBlock","children":[],"content":"blockquotes are fine\\n\\n1. numbered lists\\n1. work too\\n    1. and they\\n    1. can be\\n        1. nested\\n1. again","callouts":[]},{"type":"SourceBlock","children":[],"content":"Some fancy code\\n   going\\n     on\\n       here","callouts":[]},{"type":"DefinitionList","items":[{"type":"DefinitionItem","term":"\`-o\`\`--option\`","terms":["\`-o\`\`--option\`"],"definitions":["Description lists","are useful as well"],"attached_children":[]}]},{"type":"ParagraphBlock","children":[{"type":"TextContent","text":"And compact definition lists:"}],"content":"And compact definition lists:","callouts":[]},{"type":"DefinitionList","items":[{"type":"DefinitionItem","term":"\`o\`","terms":["\`o\`"],"definitions":["Option"],"attached_children":[]},{"type":"DefinitionItem","term":"\`k\`","terms":["\`k\`"],"definitions":["Key"],"attached_children":[]},{"type":"DefinitionItem","term":"\`v\`","terms":["\`v\`"],"definitions":["Value{:.compact}"],"attached_children":[]}]},{"type":"ParagraphBlock","element_attributes":[{"type":"ElementAttribute","name":"class","value":"center"}],"children":[{"type":"TextContent","text":"| tables | can | be | centered |"}],"content":"| tables | can | be | centered |","callouts":[]},{"type":"ParagraphBlock","children":[{"type":"TextContent","text":"|-----------------+------------+-----------------+----------------|"},{"type":"TextContent","text":"\\n"},{"type":"TextContent","text":"| Default aligned |Left aligned| Center aligned  | Right aligned  |"},{"type":"TextContent","text":"\\n"},{"type":"TextContent","text":"|-----------------|:-----------|:---------------:|---------------:|"},{"type":"TextContent","text":"\\n"},{"type":"TextContent","text":"| First body part |Second cell | Third cell      | fourth cell    |"},{"type":"TextContent","text":"\\n"},{"type":"TextContent","text":"| Second "},{"type":"ItalicElement","children":[],"content":"line"},{"type":"TextContent","text":"   |foo         | "},{"type":"BoldElement","children":[],"content":"strong"},{"type":"TextContent","text":"      | baz            |"},{"type":"TextContent","text":"\\n"},{"type":"TextContent","text":"| Third line      |"},{"type":"MonospaceElement","children":[],"content":"quux"},{"type":"TextContent","text":"      | baz             | bar            |"},{"type":"TextContent","text":"\\n"},{"type":"TextContent","text":"|-----------------+------------+-----------------+----------------|"},{"type":"TextContent","text":"\\n"},{"type":"TextContent","text":"| Second body     |            |                 |                |"},{"type":"TextContent","text":"\\n"},{"type":"TextContent","text":"| 2nd line        |            |                 |                |"},{"type":"TextContent","text":"\\n"},{"type":"TextContent","text":"|=================+============+=================+================|"},{"type":"TextContent","text":"\\n"},{"type":"TextContent","text":"| Footer row one  |            |                 |                |"},{"type":"TextContent","text":"\\n"},{"type":"TextContent","text":"| Footer row two  |            |                 |                |"},{"type":"TextContent","text":"\\n"},{"type":"TextContent","text":"|-----------------+------------+-----------------+----------------|"}],"content":"|-----------------+------------+-----------------+----------------|\\n| Default aligned |Left aligned| Center aligned  | Right aligned  |\\n|-----------------|:-----------|:---------------:|---------------:|\\n| First body part |Second cell | Third cell      | fourth cell    |\\n| Second *line*   |foo         | **strong**      | baz            |\\n| Third line      |\`quux\`      | baz             | bar            |\\n|-----------------+------------+-----------------+----------------|\\n| Second body     |            |                 |                |\\n| 2nd line        |            |                 |                |\\n|=================+============+=================+================|\\n| Footer row one  |            |                 |                |\\n| Footer row two  |            |                 |                |\\n|-----------------+------------+-----------------+----------------|","callouts":[]},{"type":"ParagraphBlock","children":[{"type":"TextContent","text":"Inline formatting like "},{"type":"ItalicElement","children":[],"content":"emphasis"},{"type":"TextContent","text":", "},{"type":"BoldElement","children":[],"content":"strong"},{"type":"TextContent","text":" and "},{"type":"MonospaceElement","children":[],"content":"code span"},{"type":"TextContent","text":" work"},{"type":"TextContent","text":"\\n"},{"type":"TextContent","text":"as ususal. "},{"type":"LinkElement","children":[],"content":"Links","target":"are_well.html","edges":[{"kind":"link","address":{"scheme":"anchor","target":"are_well.html"},"label":"Links","options":{"type":"LinkOptions"}}]},{"type":"TextContent","text":" work, too! As do\\\\"},{"type":"TextContent","text":"\\n"},{"type":"TextContent","text":"line breaks."}],"content":"Inline formatting like *emphasis*, **strong** and \`code span\` work\\nas ususal. [Links](are_well.html) work, too! As do\\\\\\\\\\nline breaks.","callouts":[]},{"type":"ParagraphBlock","children":[{"type":"TextContent","text":"Abbreviations like MD can be used but the abbreviation title is"},{"type":"TextContent","text":"\\n"},{"type":"TextContent","text":"ignored."}],"content":"Abbreviations like MD can be used but the abbreviation title is\\nignored.","callouts":[]},{"type":"Abbreviation","term":"MD","definition":"Markdown"},{"type":"ParagraphBlock","children":[{"type":"TextContent","text":"Math elements work $$\\\\lambda = 5$$ inline and in block form:"}],"content":"Math elements work $$\\\\lambda = 5$$ inline and in block form:","callouts":[]},{"type":"ParagraphBlock","children":[{"type":"TextContent","text":"$$\\\\lambda"},{"type":"TextContent","text":"_"},{"type":"TextContent","text":"5 = \\\\alpha + 4$$"}],"content":"$$\\\\lambda_5 = \\\\alpha + 4$$","callouts":[]}]}`,
+    canonicalSha256: "c1965d00541f5d7b31d918a983e48dd055f9f77323fedfd4a7f5c61cdffea419",
     canonical: `# name(1) - description
 
 {:data-date="November 2016" data-extra="Some extra data"}
@@ -186,20 +187,18 @@ This is a normal paragraph.
 - compact
 - list
 - with multiple
-- items and
-    - nested
+    - items and
+        - nested
 - as well
     {:.compact}
 
 > blockquotes are fine
 > 
 > 1. numbered lists
-> 
 > 1. work too
-> 1. and they
-> 1. can be
->       1. nested
-> 
+>     1. and they
+>     1. can be
+>         1. nested
 > 1. again
 
 \`\`\`
@@ -257,7 +256,7 @@ $$\\lambda_5 = \\alpha + 4$$`,
     canonicalSource: "markdown_serialized.json",
     conversion: {
       format: "asciidoc",
-      sha256: "76e08a0ca8b6f602d4703096c5e5ba22777de999c6fd849b05464733c3a76fed",
+      sha256: "1009d88dbe1888df8ae3d10c3d6822d505b0e88a6d302b0a8fb94f41b41f3161",
       text: `= name(1) - description
 
 == name(1) - description
@@ -283,12 +282,10 @@ ____
 blockquotes are fine
 
 1. numbered lists
-
 1. work too
-1. and they
-1. can be
-      1. nested
-
+    1. and they
+    1. can be
+        1. nested
 1. again
 ____
 
@@ -336,6 +333,23 @@ MD (Markdown)Math elements work $$\\lambda = 5$$ inline and in block form:
 
 $$\\lambda_5 = \\alpha + 4$$`,
       source: "pinned from the sealed hub (serializeCoreToAsciidoc)",
+    },
+  },
+
+  "asciidoc-admonition": {
+    vector: "asciidoc/hub/edge/admonition.adoc",
+    inputSha256: "0b386d51846194a20626216ee9ac45150528e8120b9298f8d98be6f5be0cc578",
+    hubSha256: "857b80c9159b7a3b508699bd95bb9cecba800053e2101cf77672de8f225ab0f6",
+    hubJson: `{"type":"DocumentElement","title":"","children":[{"type":"AnnotationBlock","source_line":1,"children":[{"type":"ParagraphBlock","source_line":1,"children":[{"type":"TextContent","text":"be careful"}],"content":"be careful","callouts":[]}],"content":"be careful","callouts":[],"annotation_type":"NOTE"}],"attributes":{"type":"Metadata"}}`,
+    canonicalSha256: "353d8a3f187149f7813fdbfc761b3f29775d38b152c0164568320de98c14d73d",
+    canonical: `NOTE: be careful
+
+`,
+    conversion: {
+      format: "markdown",
+      sha256: "05699d5f7ece2df455e4b0a833962b87b0a897f4455bd2c1cc29f53f410cd582",
+      text: `> **NOTE:** be careful`,
+      source: "pinned from the sealed hub (serializeCoreToMarkdown)",
     },
   },
 };

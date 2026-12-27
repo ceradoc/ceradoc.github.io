@@ -38,17 +38,29 @@
 //      CoreModel, canonical form and conversion byte-for-byte; the format list
 //      must match what that engine really converts; and the built page must
 //      ship the island, the examples and the same-origin WebAssembly binary.
+//   6. The playground's semantic-diff and fidelity panels are sealed too: every
+//      diff example pair replays to its sealed change list, and every sealed
+//      conversion replays to its sealed loss list — the verdict, the losses and
+//      their treatments — through the same client-side derivation the page runs.
 
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, join, relative, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
 
+import { playgroundDiffExamples } from "../src/data/playground-diff-examples.mjs";
 import {
   playgroundExamples,
   playgroundFormats,
 } from "../src/data/playground-examples.mjs";
+import {
+  playgroundDiffVectors,
+  playgroundFidelityVectors,
+} from "../src/data/playground-report-vectors.mjs";
 import { playgroundVectors } from "../src/data/playground-vectors.mjs";
+import { fromCore, toCore } from "../src/lib/engine-lanes.mjs";
+import { TREATMENTS, fidelityReport, summaryText } from "../src/lib/fidelity.mjs";
+import { semanticDiff } from "../src/lib/semantic-diff.mjs";
 
 const REQUIRED_ROUTES = [
   { id: "home", label: "/", routes: ["/"] },
@@ -89,6 +101,7 @@ const GROUP_CONTENT = "Page content";
 const GROUP_CLAIMS = "Claims stay within what shipped";
 const GROUP_LINKS = "Internal link integrity";
 const GROUP_ENGINE = "Playground examples match the sealed vectors";
+const GROUP_REPORTS = "Playground diff and fidelity reports";
 const GROUP_WIRING = "Playground page wiring";
 
 // Selagraph's interpretive layer is specified and in progress in
@@ -224,6 +237,8 @@ const CONTENT_ROUTES = [
       "CoreModel JSON",
       "Diagnostics",
       "Round trip",
+      "Semantic diff",
+      "What does this conversion lose?",
       "Format reach",
       "Live on this page",
       "Not on this page",
@@ -1289,29 +1304,46 @@ function countModelNodes(value, seen = new Set()) {
   return count;
 }
 
+// The published package, loaded once and shared by the engine and report
+// checks: null when it did not load (the engine check reports that failure).
+let loadedPackage = null;
+let packageLoadError = null;
+
+async function loadEnginePackage() {
+  if (loadedPackage) return loadedPackage;
+  try {
+    loadedPackage = await import("ceradoc");
+  } catch (err) {
+    packageLoadError = err;
+    return null;
+  }
+  return loadedPackage;
+}
+
+async function initEngine() {
+  const pkg = await loadEnginePackage();
+  if (!pkg) return null;
+  try {
+    return await pkg.initCeradoc();
+  } catch {
+    return null;
+  }
+}
+
 async function checkPlaygroundEngine() {
-  const toCore = (engine, text, format) =>
-    format === "asciidoc"
-      ? engine.parseToCore(text)
-      : engine.parseMarkdownToCore(text);
-  const fromCore = (engine, core, format) =>
-    format === "asciidoc"
-      ? engine.serializeCoreToAsciidoc(core)
-      : engine.serializeCoreToMarkdown(core);
   const describe = (err) =>
     err && typeof err.message === "string" ? err.message : String(err);
 
-  let initCeradoc;
-  try {
-    ({ initCeradoc } = await import("ceradoc"));
-  } catch (err) {
+  const pkg = await loadEnginePackage();
+  if (!pkg) {
     fail(
       GROUP_ENGINE,
       "the published ceradoc package loads in Node",
-      `${describe(err)} (run npm ci)`,
+      `${describe(packageLoadError)} (run npm ci)`,
     );
     return;
   }
+  const { initCeradoc } = pkg;
 
   let engine;
   try {
@@ -1518,6 +1550,253 @@ async function checkPlaygroundEngine() {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Playground diff and fidelity: the two panels replay their sealed reports.
+// ---------------------------------------------------------------------------
+
+// A report's sealed bytes: the package's own canonical JSON form (sorted keys,
+// compact), hashed — the same form the sealed vectors are compared in.
+function reportDigest(canonical, report) {
+  return sha256(canonical(JSON.stringify(report)));
+}
+
+async function checkPlaygroundReports() {
+  const pkg = await loadEnginePackage();
+  const engine = pkg ? await initEngine() : null;
+  if (!engine) {
+    skip(
+      GROUP_REPORTS,
+      "the diff and fidelity reports replay through the engine",
+      "the engine did not load (reported under the example checks)",
+    );
+    return;
+  }
+  const canonical = pkg.conformanceCanonical;
+
+  // Every diff example is sealed, and every sealed pair is shown.
+  const pairIds = new Set(playgroundDiffExamples.map((e) => e.id));
+  const sealedPairs = Object.keys(playgroundDiffVectors);
+  const unsealedPairs = playgroundDiffExamples.filter(
+    (e) => !playgroundDiffVectors[e.id],
+  );
+  const unshownPairs = sealedPairs.filter((id) => !pairIds.has(id));
+  if (unsealedPairs.length || unshownPairs.length) {
+    fail(
+      GROUP_REPORTS,
+      "every diff pair is sealed and every sealed pair is shown",
+      [
+        unsealedPairs.length
+          ? `unsealed: ${unsealedPairs.map((e) => e.id).join(", ")}`
+          : null,
+        unshownPairs.length ? `sealed but not shown: ${unshownPairs.join(", ")}` : null,
+      ]
+        .filter(Boolean)
+        .join("; "),
+    );
+  } else {
+    pass(
+      GROUP_REPORTS,
+      "every diff pair is sealed and every sealed pair is shown",
+      `${pairIds.size} pairs`,
+    );
+  }
+
+  // The sealed inputs are the bytes the page shows.
+  const integrity = [];
+  for (const example of playgroundDiffExamples) {
+    const vector = playgroundDiffVectors[example.id];
+    if (!vector) continue;
+    if (sha256(example.a.source) !== vector.aSha256) {
+      integrity.push(`${example.id}: document A does not match aSha256`);
+    }
+    if (sha256(example.b.source) !== vector.bSha256) {
+      integrity.push(`${example.id}: document B does not match bSha256`);
+    }
+    if (reportDigest(canonical, vector.changes) !== vector.reportSha256) {
+      integrity.push(`${example.id}: the sealed change list does not match reportSha256`);
+    }
+  }
+  if (integrity.length) {
+    fail(
+      GROUP_REPORTS,
+      "the sealed diff vectors are self-consistent",
+      `${integrity.length} problems`,
+      integrity,
+    );
+  } else {
+    pass(
+      GROUP_REPORTS,
+      "the sealed diff vectors are self-consistent",
+      `${sealedPairs.length} vectors`,
+    );
+  }
+
+  // The engine reproduces each sealed change list from the two documents.
+  for (const example of playgroundDiffExamples) {
+    const vector = playgroundDiffVectors[example.id];
+    const label = `${example.id}: diffCore(parse(A), parse(B))`;
+    if (!vector) {
+      fail(GROUP_REPORTS, label, "no sealed report");
+      continue;
+    }
+    const result = semanticDiff(engine, {
+      aText: example.a.source,
+      aFormat: example.a.format,
+      bText: example.b.source,
+      bFormat: example.b.format,
+    });
+    if (result.error) {
+      fail(GROUP_REPORTS, label, `did not run: ${JSON.stringify(result.error)}`);
+      continue;
+    }
+    const drift = firstDifference(result.changes, vector.changes);
+    if (drift) {
+      fail(GROUP_REPORTS, label, `report drift at ${drift}`);
+      continue;
+    }
+    const kinds = new Set(result.changes.map((change) => change.kind));
+    pass(
+      GROUP_REPORTS,
+      label,
+      `${result.counts.total} changes (${[...kinds].sort().join(", ") || "none"}), report sha256 ${reportDigest(canonical, result.changes).slice(0, 12)}`,
+    );
+  }
+
+  // A document against itself: no change at all.
+  const selfPair = playgroundDiffExamples[0];
+  const selfResult = semanticDiff(engine, {
+    aText: selfPair.a.source,
+    aFormat: selfPair.a.format,
+    bText: selfPair.a.source,
+    bFormat: selfPair.a.format,
+  });
+  if (selfResult.error) {
+    fail(
+      GROUP_REPORTS,
+      "a document diffs to nothing against itself",
+      `did not run: ${JSON.stringify(selfResult.error)}`,
+    );
+  } else if (selfResult.counts.total !== 0) {
+    fail(
+      GROUP_REPORTS,
+      "a document diffs to nothing against itself",
+      `${selfResult.counts.total} changes`,
+      selfResult.changes.map((change) => `${change.kind} ${change.path}`),
+    );
+  } else {
+    pass(GROUP_REPORTS, "a document diffs to nothing against itself", "0 changes");
+  }
+
+  // A side that does not parse is reported with the side it came from.
+  const rejected = semanticDiff(engine, {
+    aText: selfPair.a.source,
+    aFormat: "latex",
+    bText: selfPair.b.source,
+    bFormat: selfPair.b.format,
+  });
+  if (rejected.error && rejected.error.side === "A") {
+    pass(
+      GROUP_REPORTS,
+      "a side that cannot be parsed is named, never diffed around",
+      rejected.error.message,
+    );
+  } else {
+    fail(
+      GROUP_REPORTS,
+      "a side that cannot be parsed is named, never diffed around",
+      JSON.stringify(rejected.error ?? rejected.counts),
+    );
+  }
+
+  // --- fidelity -------------------------------------------------------------
+  //
+  // The page derives the report itself (parse → serialize → re-parse → diff);
+  // every sealed conversion must replay to the same verdict and loss list.
+  const sealedConversions = Object.values(playgroundFidelityVectors).reduce(
+    (total, vector) => total + vector.conversions.length,
+    0,
+  );
+  const unknownExamples = Object.keys(playgroundFidelityVectors).filter(
+    (id) => !playgroundExamples.some((example) => example.id === id),
+  );
+  if (unknownExamples.length) {
+    fail(
+      GROUP_REPORTS,
+      "every fidelity vector is sealed against an example the page shows",
+      `no example: ${unknownExamples.join(", ")}`,
+    );
+  } else {
+    pass(
+      GROUP_REPORTS,
+      "every fidelity vector is sealed against an example the page shows",
+      `${sealedConversions} conversions`,
+    );
+  }
+
+  const fidelityIntegrity = [];
+  for (const [id, vector] of Object.entries(playgroundFidelityVectors)) {
+    for (const conversion of vector.conversions) {
+      if (reportDigest(canonical, conversion.report) !== conversion.reportSha256) {
+        fidelityIntegrity.push(`${id} → ${conversion.to}: report does not match reportSha256`);
+      }
+      const { losses, lossless } = conversion.report;
+      const lossy = losses.some(
+        (loss) => loss.treatment === "dropped" || loss.treatment === "downgraded",
+      );
+      if (lossless !== !lossy) {
+        fidelityIntegrity.push(
+          `${id} → ${conversion.to}: lossless is ${lossless} with ${losses.map((l) => l.treatment).join(", ") || "no"} losses`,
+        );
+      }
+      for (const loss of losses) {
+        if (!TREATMENTS.includes(loss.treatment)) {
+          fidelityIntegrity.push(
+            `${id} → ${conversion.to}: ${loss.path} has the unknown treatment "${loss.treatment}"`,
+          );
+        }
+      }
+    }
+  }
+  if (fidelityIntegrity.length) {
+    fail(
+      GROUP_REPORTS,
+      "the sealed fidelity vectors are self-consistent",
+      `${fidelityIntegrity.length} problems`,
+      fidelityIntegrity,
+    );
+  } else {
+    pass(
+      GROUP_REPORTS,
+      "the sealed fidelity vectors are self-consistent",
+      `${sealedConversions} reports`,
+    );
+  }
+
+  for (const [id, vector] of Object.entries(playgroundFidelityVectors)) {
+    const example = playgroundExamples.find((candidate) => candidate.id === id);
+    if (!example) continue;
+    for (const conversion of vector.conversions) {
+      const label = `${id}: fidelity ${example.format} → ${conversion.to}`;
+      const report = fidelityReport(engine, example.source, {
+        from: example.format,
+        to: conversion.to,
+      });
+      const drift = firstDifference(report, conversion.report);
+      if (drift) {
+        fail(GROUP_REPORTS, label, `report drift at ${drift}`);
+        continue;
+      }
+      pass(
+        GROUP_REPORTS,
+        label,
+        report.lossless
+          ? "lossless"
+          : `not lossless (${summaryText(report.summary)}), report sha256 ${reportDigest(canonical, report).slice(0, 12)}`,
+      );
+    }
+  }
+}
+
 function walkAllFiles(dir, out) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const full = join(dir, entry.name);
@@ -1618,6 +1897,33 @@ function checkPlaygroundWiring(root) {
     );
   }
 
+  // The diff mode and the fidelity toggle are on the page, and the diff
+  // example pairs reach the client bundle with their formats.
+  const missingPairs = playgroundDiffExamples
+    .filter((example) => !bundle.includes(example.id))
+    .map((example) => example.id);
+  const modeControls =
+    html.includes("Semantic diff") &&
+    html.includes("What does this conversion lose?");
+  if (!modeControls || missingPairs.length) {
+    fail(
+      GROUP_WIRING,
+      "the diff mode and the fidelity toggle are wired into the page",
+      [
+        modeControls ? null : "the mode switch or the fidelity toggle is missing from the built page",
+        missingPairs.length ? `diff pairs not in the bundle: ${missingPairs.join(", ")}` : null,
+      ]
+        .filter(Boolean)
+        .join("; "),
+    );
+  } else {
+    pass(
+      GROUP_WIRING,
+      "the diff mode and the fidelity toggle are wired into the page",
+      `${playgroundDiffExamples.length} diff pairs in the bundle`,
+    );
+  }
+
   // The page names the engine version it ships with, and that version is the
   // installed package's — a stale number would misstate what runs.
   let installedVersion = "";
@@ -1714,5 +2020,6 @@ if (opts.url) {
 // The sealed vectors are compared against the engine in both modes: the
 // deployed page claims the engine this repository installs.
 await checkPlaygroundEngine();
+await checkPlaygroundReports();
 
 report();

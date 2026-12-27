@@ -1,7 +1,7 @@
 // The playground's example library and format reach.
 //
 // The in-browser engine is the published `ceradoc` WebAssembly package
-// (0.1.2). Its bundled sealed artifacts are the AsciiDoc and Markdown
+// (0.1.4). Its bundled sealed artifacts are the AsciiDoc and Markdown
 // grammars, so those are the formats it parses and converts; the rest are
 // disabled with the reason CD 8 (Format reach) states.
 //
@@ -256,6 +256,15 @@ ignored.
 Math elements work $$\\lambda = 5$$ inline and in block form:
 
 $$\\lambda_5 = \\alpha + 4$$
+`,
+  },
+  {
+    id: "asciidoc-admonition",
+    format: "asciidoc",
+    label: "Admonition",
+    summary:
+      "One AsciiDoc admonition (the corpus edge/admonition vector). Markdown has no admonition, so the conversion turns it into a block quote — the fidelity panel says exactly what it loses.",
+    source: `NOTE: be careful
 `,
   },
 ];
