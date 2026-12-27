@@ -1,13 +1,17 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from "vue";
 import { initCeradoc } from "ceradoc";
 // Same-origin WebAssembly: Vite emits the binary as a hashed asset next to the
 // page's chunks and hands back its URL, so nothing is fetched cross-origin.
 import wasmUrl from "ceradoc/pkg/ceradoc_bg.wasm?url";
+import PlaygroundDiff from "./PlaygroundDiff.vue";
+import { playgroundDiffExamples } from "../data/playground-diff-examples.mjs";
 import {
   playgroundExamples,
   playgroundFormats,
 } from "../data/playground-examples.mjs";
+import { fromCore, isReachedFormat, messageOf, toCore } from "../lib/engine-lanes.mjs";
+import { TREATMENT_MARKERS, reportHeadline, reportOf } from "../lib/fidelity.mjs";
 
 const HASH_VERSION = 1;
 const DEBOUNCE_MS = 250;
@@ -18,18 +22,32 @@ const reachedFormats = playgroundFormats.filter((f) => f.reached);
 const defaultExample =
   playgroundExamples.find((e) => e.id === "asciidoc-basic") ??
   playgroundExamples[0];
+const defaultDiffExample = playgroundDiffExamples[0];
 
 // --- state ------------------------------------------------------------------
 
+const mode = ref("convert"); // convert | diff
 const source = ref(defaultExample.source);
 const fromFormat = ref(defaultExample.format);
 const otherFormat = reachedFormats.find((f) => f.id !== defaultExample.format);
 const toFormat = ref(otherFormat ? otherFormat.id : defaultExample.format);
 const exampleId = ref(defaultExample.id);
 const roundTrip = ref(true);
+const fidelity = ref(false);
+const fidelityResult = ref(null); // the report of the last conversion
+
+// The diff pair is the page's state as well, so a copied link reopens it.
+const diffState = reactive({
+  exampleId: defaultDiffExample.id,
+  aText: defaultDiffExample.a.source,
+  aFormat: defaultDiffExample.a.format,
+  bText: defaultDiffExample.b.source,
+  bFormat: defaultDiffExample.b.format,
+});
 
 const engineState = ref("loading"); // loading | ready | error
 const engineDetail = ref("");
+const engine = shallowRef(null);
 const output = ref("");
 const coreJson = ref("");
 const diagnostics = ref([]);
@@ -38,32 +56,14 @@ const roundTripOutput = ref(null); // output -> CoreModel -> output
 const roundTripInput = ref(null); // input -> output (same format only)
 const copyNote = ref("");
 
-let engine = null;
 let mounted = false;
 let runTimer = null;
 let copyTimer = null;
 
 // --- helpers ----------------------------------------------------------------
 
-function messageOf(err) {
-  if (err && typeof err.message === "string") return err.message;
-  return String(err);
-}
-
 function isFormat(value) {
-  return reachedFormats.some((f) => f.id === value);
-}
-
-function toCore(text, format) {
-  return format === "asciidoc"
-    ? engine.parseToCore(text)
-    : engine.parseMarkdownToCore(text);
-}
-
-function fromCore(core, format) {
-  return format === "asciidoc"
-    ? engine.serializeCoreToAsciidoc(core)
-    : engine.serializeCoreToMarkdown(core);
+  return isReachedFormat(value);
 }
 
 function countModelNodes(value, seen = new Set()) {
@@ -150,7 +150,8 @@ function visibleDiff(result) {
 // --- engine run -------------------------------------------------------------
 
 function run() {
-  if (!engine) return;
+  const active = engine.value;
+  if (!active) return;
   const from = fromFormat.value;
   const to = toFormat.value;
   const text = source.value;
@@ -161,6 +162,7 @@ function run() {
     coreJson.value = "";
     roundTripOutput.value = null;
     roundTripInput.value = null;
+    fidelityResult.value = null;
     elapsedMs.value = null;
     diagnostics.value = [
       {
@@ -175,12 +177,13 @@ function run() {
   const started = performance.now();
   let core;
   try {
-    core = toCore(text, from);
+    core = toCore(active, text, from);
   } catch (err) {
     output.value = "";
     coreJson.value = "";
     roundTripOutput.value = null;
     roundTripInput.value = null;
+    fidelityResult.value = null;
     elapsedMs.value = null;
     diagnostics.value = [
       {
@@ -202,11 +205,12 @@ function run() {
 
   let converted;
   try {
-    converted = fromCore(core, to);
+    converted = fromCore(active, core, to);
   } catch (err) {
     output.value = "";
     roundTripOutput.value = null;
     roundTripInput.value = null;
+    fidelityResult.value = null;
     elapsedMs.value = null;
     notes.push({
       level: "error",
@@ -218,10 +222,16 @@ function run() {
   }
   output.value = converted;
 
+  // What the conversion lost, when asked: the output is read back as the
+  // target format and diffed against the source CoreModel.
+  fidelityResult.value = fidelity.value
+    ? reportOf(active, core, converted, { from, to })
+    : null;
+
   if (roundTrip.value) {
     try {
-      const back = toCore(converted, to);
-      const again = fromCore(back, to);
+      const back = toCore(active, converted, to);
+      const again = fromCore(active, back, to);
       const result = compare(
         converted,
         again,
@@ -232,7 +242,7 @@ function run() {
       // the target format's canonical form; a third press must change nothing.
       result.settled = result.identical
         ? true
-        : fromCore(toCore(again, to), to) === again;
+        : fromCore(active, toCore(active, again, to), to) === again;
       roundTripOutput.value = result;
       notes.push(
         result.identical
@@ -307,11 +317,20 @@ function scheduleRun() {
 function encodeHash() {
   const payload = JSON.stringify({
     v: HASH_VERSION,
+    m: mode.value,
     s: source.value,
     f: fromFormat.value,
     t: toFormat.value,
     r: roundTrip.value ? 1 : 0,
+    o: fidelity.value ? 1 : 0,
     e: exampleId.value || null,
+    d: {
+      e: diffState.exampleId || null,
+      af: diffState.aFormat,
+      bf: diffState.bFormat,
+      a: diffState.aText,
+      b: diffState.bText,
+    },
   });
   const bytes = new TextEncoder().encode(payload);
   let binary = "";
@@ -342,8 +361,29 @@ function applyState(data) {
   toFormat.value = isFormat(data.t) ? data.t : reachedFormats[0].id;
   source.value = data.s;
   roundTrip.value = data.r === 1 || data.r === true;
+  fidelity.value = data.o === 1 || data.o === true;
+  mode.value = data.m === "diff" ? "diff" : "convert";
   const match = playgroundExamples.find((e) => e.id === data.e);
   exampleId.value = match && match.source === data.s ? match.id : "";
+  applyDiffState(data.d);
+}
+
+// The diff pair in the address: formats are checked against what the page
+// reaches, texts are taken as written, and the example id is kept only while
+// both sides still are that example.
+function applyDiffState(diff) {
+  if (!diff || typeof diff !== "object") return;
+  diffState.aFormat = isFormat(diff.af) ? diff.af : diffState.aFormat;
+  diffState.bFormat = isFormat(diff.bf) ? diff.bf : diffState.bFormat;
+  if (typeof diff.a === "string") diffState.aText = diff.a;
+  if (typeof diff.b === "string") diffState.bText = diff.b;
+  const example = playgroundDiffExamples.find((e) => e.id === diff.e);
+  diffState.exampleId =
+    example &&
+    example.a.source === diffState.aText &&
+    example.b.source === diffState.bText
+      ? example.id
+      : "";
 }
 
 function writeHash() {
@@ -358,7 +398,7 @@ function onHashChange() {
   if (!data) return;
   applyState(data);
   if (mounted) {
-    run();
+    if (mode.value === "convert") run();
     writeHash();
   }
 }
@@ -411,17 +451,29 @@ const roundTripResults = computed(() =>
   [roundTripOutput.value, roundTripInput.value].filter(Boolean),
 );
 
-const statusLine = computed(() => {
+// The engine line both modes share: it is written once, above the mode.
+const engineStatusLine = computed(() => {
   if (engineState.value === "loading") {
     return "Loading the engine — WebAssembly served from this site.";
   }
   if (engineState.value === "error") {
-    return "The engine did not load. The diagnostics pane says why.";
+    return "The engine did not load. The convert view's diagnostics say why.";
   }
+  return `Engine ready in ${engineDetail.value}.`;
+});
+
+const statusLine = computed(() => {
+  if (engineState.value !== "ready") return engineStatusLine.value;
   if (source.value.trim() === "") return "Engine ready. Type a document or load an example.";
   if (elapsedMs.value === null) return "Converting…";
   return `Converted in ${elapsedMs.value.toFixed(1)} ms.`;
 });
+
+function treatmentClass(treatment) {
+  if (treatment === "dropped") return "text-wax";
+  if (treatment === "downgraded") return "text-brass";
+  return "text-dim";
+}
 
 // --- lifecycle --------------------------------------------------------------
 
@@ -433,8 +485,18 @@ watch(source, () => {
   if (mounted) scheduleRun();
 });
 
-watch([fromFormat, toFormat, roundTrip], () => {
+watch([fromFormat, toFormat, roundTrip, fidelity], () => {
   if (mounted) scheduleRun();
+});
+
+watch(mode, () => {
+  if (mounted) writeHash();
+});
+
+// The diff pair lives in the address with the rest of the page's state; the
+// diff panel runs itself, so only the address is written here.
+watch(diffState, () => {
+  if (mounted) writeHash();
 });
 
 onMounted(async () => {
@@ -444,10 +506,10 @@ onMounted(async () => {
   window.addEventListener("hashchange", onHashChange);
   try {
     const started = performance.now();
-    engine = await initCeradoc(undefined, { module_or_path: wasmUrl });
+    engine.value = await initCeradoc(undefined, { module_or_path: wasmUrl });
     engineState.value = "ready";
     engineDetail.value = `${Math.round(performance.now() - started)} ms`;
-    run();
+    if (mode.value === "convert") run();
     writeHash();
   } catch (err) {
     engineState.value = "error";
@@ -472,6 +534,47 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="space-y-4">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <div class="flex gap-2" role="group" aria-label="Playground mode">
+        <button
+          type="button"
+          class="rounded-md border px-3 py-1.5 text-sm transition focus:border-dim focus:outline-none motion-reduce:transition-none"
+          :class="mode === 'convert'
+            ? 'border-wax font-semibold text-ink'
+            : 'border-line text-dim hover:border-dim hover:text-ink'"
+          :aria-pressed="mode === 'convert' ? 'true' : 'false'"
+          @click="mode = 'convert'"
+        >
+          Convert
+        </button>
+        <button
+          type="button"
+          class="rounded-md border px-3 py-1.5 text-sm transition focus:border-dim focus:outline-none motion-reduce:transition-none"
+          :class="mode === 'diff'
+            ? 'border-wax font-semibold text-ink'
+            : 'border-line text-dim hover:border-dim hover:text-ink'"
+          :aria-pressed="mode === 'diff' ? 'true' : 'false'"
+          @click="mode = 'diff'"
+        >
+          Semantic diff
+        </button>
+      </div>
+      <button
+        type="button"
+        class="ml-auto rounded-md border border-line px-3 py-1.5 text-sm text-ink transition hover:border-dim focus:border-dim focus:outline-none motion-reduce:transition-none"
+        @click="copyLink"
+      >
+        Copy link
+      </button>
+      <p class="w-full text-xs text-dim" aria-live="polite">
+        <span
+          :class="engineState === 'ready' ? 'text-patina' : engineState === 'error' ? 'text-wax' : 'text-dim'"
+        >{{ engineStatusLine }}</span>
+        <span v-if="copyNote" class="ml-2 text-ink">{{ copyNote }}</span>
+      </p>
+    </div>
+
+    <template v-if="mode === 'convert'">
     <div class="rounded-2xl border border-line bg-panel p-4 sm:p-5">
       <div class="flex flex-wrap items-end gap-x-4 gap-y-3">
         <div class="min-w-[14rem] flex-1">
@@ -542,13 +645,18 @@ onBeforeUnmount(() => {
           />
             Round-trip check
         </label>
-        <button
-          type="button"
-          class="rounded-md border border-line px-3 py-2 text-sm text-ink transition hover:border-dim focus:border-dim focus:outline-none motion-reduce:transition-none"
-          @click="copyLink"
+        <label
+          for="pg-fidelity"
+          class="inline-flex cursor-pointer items-center gap-2 pb-2 text-sm text-ink"
         >
-          Copy link
-        </button>
+          <input
+            id="pg-fidelity"
+            v-model="fidelity"
+            type="checkbox"
+            class="h-4 w-4 accent-[var(--color-wax)]"
+          />
+          What does this conversion lose?
+        </label>
       </div>
 
       <p v-if="selectedExample" class="mt-3 text-sm leading-relaxed text-dim">
@@ -558,7 +666,6 @@ onBeforeUnmount(() => {
         <span
           :class="engineState === 'ready' ? 'text-patina' : engineState === 'error' ? 'text-wax' : 'text-dim'"
         >{{ statusLine }}</span>
-        <span v-if="copyNote" class="ml-2 text-ink">{{ copyNote }}</span>
       </p>
     </div>
 
@@ -669,6 +776,96 @@ onBeforeUnmount(() => {
       </template>
     </section>
 
+    <section
+      v-if="fidelity"
+      class="rounded-2xl border border-line bg-panel p-4 sm:p-5"
+      aria-labelledby="pg-fidelity-heading"
+    >
+      <h2 id="pg-fidelity-heading" class="font-display text-lg font-black">
+        What does this conversion lose?
+      </h2>
+      <p class="mt-1 text-sm leading-relaxed text-dim">
+        The output is read back as {{ toFormat }} and compared with the source CoreModel by the
+        engine's semantic diff. Every difference is a loss of the conversion: removed is
+        <code class="font-mono text-ink">dropped</code>, changed or moved is
+        <code class="font-mono text-ink">downgraded</code>, and added is
+        <code class="font-mono text-ink">added</code>. Lossless means nothing was dropped or
+        downgraded — an addition takes nothing away.
+      </p>
+
+      <template v-if="fidelityResult">
+        <p class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <span
+            v-if="fidelityResult.lossless === true"
+            class="rounded-full border border-patina/50 px-2.5 py-0.5 font-mono text-xs uppercase tracking-wider text-patina"
+          >lossless</span>
+          <span
+            v-else-if="fidelityResult.lossless === false"
+            class="rounded-full border border-brass/50 px-2.5 py-0.5 font-mono text-xs uppercase tracking-wider text-brass"
+          >not lossless</span>
+          <span
+            v-else
+            class="rounded-full border border-line px-2.5 py-0.5 font-mono text-xs uppercase tracking-wider text-dim"
+          >unknown</span>
+          <span class="font-mono text-xs text-dim">{{ reportHeadline(fidelityResult) }}</span>
+        </p>
+
+        <p
+          v-if="fidelityResult.lossless === true"
+          class="mt-3 text-sm leading-relaxed text-patina"
+        >
+          The re-parsed {{ toFormat }} output carries the source document's CoreModel — nothing
+          was dropped or downgraded.
+        </p>
+        <p v-else-if="fidelityResult.lossless === false" class="mt-2 text-xs text-dim">
+          {{ fidelityResult.summary.dropped }} dropped, {{ fidelityResult.summary.downgraded }}
+          downgraded, {{ fidelityResult.summary.added }} added — in document order.
+        </p>
+        <p v-else class="mt-3 text-sm leading-relaxed text-brass">
+          Losslessness is unknown: {{ fidelityResult.note }}
+        </p>
+
+        <ol
+          v-if="fidelityResult.losses.length"
+          class="mt-3 space-y-2"
+          aria-label="Losses of this conversion"
+        >
+          <li
+            v-for="(loss, index) in fidelityResult.losses"
+            :key="index"
+            class="rounded-md border border-line bg-night px-3 py-2"
+          >
+            <p class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              <span
+                class="w-4 shrink-0 select-none font-mono text-xs font-semibold"
+                :class="treatmentClass(loss.treatment)"
+                aria-hidden="true"
+              >{{ TREATMENT_MARKERS[loss.treatment] }}</span>
+              <code class="font-mono text-xs text-ink">{{ loss.path }}</code>
+              <span class="font-mono text-xs text-dim">{{ loss.element_class }}</span>
+              <span v-if="loss.source_line" class="font-mono text-xs text-dim">
+                line {{ loss.source_line }}
+              </span>
+              <span
+                class="ml-auto rounded-full border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider"
+                :class="treatmentClass(loss.treatment)"
+              >{{ loss.treatment }}</span>
+            </p>
+            <p
+              v-if="loss.before !== null || loss.after !== null"
+              class="mt-1 break-words font-mono text-xs leading-relaxed text-dim"
+            >
+              <span>{{ loss.before === null ? "—" : `"${loss.before}"` }}</span>
+              <span class="mx-1" aria-hidden="true">→</span>
+              <span>{{ loss.after === null ? "—" : `"${loss.after}"` }}</span>
+            </p>
+            <p class="mt-1 break-words text-sm leading-relaxed text-ink">{{ loss.reason }}</p>
+          </li>
+        </ol>
+      </template>
+      <p v-else class="mt-3 text-sm text-dim">No conversion to report on yet.</p>
+    </section>
+
     <div class="grid gap-4 lg:grid-cols-2">
       <section class="min-w-0 rounded-2xl border border-line bg-panel p-4 sm:p-5" aria-labelledby="pg-core-heading">
         <div class="flex items-baseline justify-between gap-3">
@@ -718,5 +915,8 @@ onBeforeUnmount(() => {
         </p>
       </section>
     </div>
+    </template>
+
+    <PlaygroundDiff v-else :engine="engine" :state="diffState" />
   </div>
 </template>
