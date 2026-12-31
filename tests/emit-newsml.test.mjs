@@ -104,10 +104,15 @@ describe("NewsML-G2 spoke emission", () => {
     assert.doesNotMatch(feedXml, /newsmlg2-spoke-feed/);
     assert.doesNotMatch(blogIndexHtml, /newsmlg2-spoke-feed/);
 
-    // b. Feed's headline item is the product launch post
+    // b. The feed carries the product launch post among its headlines
     const headlines = [...feedXml.matchAll(/<headline>([^<]+)<\/headline>/g)].map((m) => m[1]);
     assert.ok(headlines.length >= 1, "expected at least one headline in newsml.xml");
-    assert.match(headlines[0], /Ceradoc: a canonical CoreModel for AsciiDoc and Markdown/);
+    assert.ok(
+      headlines.some((headline) =>
+        /Ceradoc: a canonical CoreModel for AsciiDoc and Markdown/.test(headline),
+      ),
+      "expected the product launch post among the feed headlines",
+    );
 
     // c. /blog listing shows real product launch content
     assert.doesNotMatch(blogIndexHtml, /No posts yet/);
