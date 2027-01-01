@@ -9,19 +9,20 @@ description: "Ceradoc parses AsciiDoc and Markdown into one canonical CoreModel 
 
 Cera is the Latin word for wax, and it refers to the sealing wax that was
 pressed into documents to mark them authentic. Ceradoc applies the same
-principle to document information: it parses AsciiDoc and Markdown into one
-canonical CoreModel, and presses that model into the outputs that a
+principle to document information: you can parse AsciiDoc and Markdown into
+one canonical CoreModel, and press that model into the outputs that your
 downstream pipeline requires. The seal is not a metaphor carried by the
 name alone — the library's round-trip discipline is enforced by a property
 harness that requires serialization to be byte-stable, and a format adapter
 that diverges from its recorded behavior is catalogued, named, and cannot
-be silently re-accepted.
+be silently re-accepted. You can see the model and its conversions at work
+in the [playground](/playground) before reading further.
 
 The problem that the canonical model addresses is structural, and the
 project's own announcement states it directly: the same document, authored
 in two lightweight markup languages, carries two different information
-structures; every downstream tool must therefore learn both formats, and
-the interpretations do not agree. The disagreement is not cosmetic. A
+structures; every downstream tool you build must therefore learn both
+formats, and the interpretations do not agree. The disagreement is not cosmetic. A
 section boundary in Markdown is a run of hash marks, and its level is a
 count of characters; in AsciiDoc it is a symmetric delimiter whose depth
 follows an ordered list of characters. A table in one is a grid of pipes;
@@ -29,7 +30,7 @@ in the other, a delimited block with its own cell syntax. A tool that
 reads both must therefore maintain two models of what a document is, and
 the moment the two models disagree — on where a block ends, on whether a
 line is a caption or a paragraph — the tool's output depends on which
-model it consulted.
+model you consulted.
 
 The project's origin tells the same story
 from the consumption side. Standards documents — ISO, IEC, CEN — are
@@ -47,11 +48,12 @@ that single representation.
 
 ## The CoreModel
 
-The CoreModel is the hub of the architecture, and its design is that of a
-typed, format-agnostic document model built on lutaml (formerly published as
+The CoreModel is the hub of the [architecture](/guide/architecture), and
+its design is that of a typed, format-agnostic document model built on
+[lutaml](https://github.com/lutaml/lutaml) (formerly published as
 `lutaml-model`), the same declarative modeling library that carries the
-Ribose network's data formats. Building the model on lutaml means the model
-is declared rather than hand-wired: attributes, types, defaults, and serialization
+Ribose network's data formats. When you build the model on lutaml, the
+model is declared rather than hand-wired: attributes, types, defaults, and serialization
 mappings are statements about the model that the library enforces, and
 every format adapter works against typed structures instead of untyped
 hashes, so a conversion error surfaces as a type error at the boundary
@@ -90,8 +92,8 @@ library that converts between N formats pairwise needs N(N−1) transformers,
 each an independent opportunity for divergence, and the combinations grow
 quadratically. Ceradoc's hub-and-spoke design needs 2N: every format ships
 a transformer into the CoreModel and a transformer out of it, and every
-conversion is the composition of two spokes through the hub. Adding a
-format is adding two spokes, not N new converters, and the model is the
+conversion is the composition of two spokes through the hub. When you add
+a format, you add two spokes, not N new converters, and the model is the
 single place where semantics are defined.
 
 The grammars that implement the spokes are themselves engineered as
@@ -160,8 +162,10 @@ languages, tables with headers and footnotes, document attributes, and
 authored identifiers that cross-references rely on.
 
 The result is the guarantee the name promises: a document that enters the
-model comes out with its information intact, and a pipeline can pass a
-document through the CoreModel without auditing the hop each time.
+model comes out with its information intact, and your pipeline can pass a
+document through the CoreModel without auditing the hop each time. The
+[round-trip guide](/guide/round-trip) describes the harness and corpus in
+detail.
 
 ## The Metanorma path
 
@@ -196,7 +200,9 @@ publisher must render.
 ## Usage
 
 The library is a Ruby gem, and the command line interface follows the
-hub-and-spoke shape. A document is converted directly between formats:
+hub-and-spoke shape. The [getting-started guide](/guide/getting-started)
+walks you through installation and your first conversion. You can convert a
+document directly between formats:
 
 ```
 ceradoc convert document.adoc -t html
@@ -210,12 +216,13 @@ core = Ceradoc.parse_file("document.adoc", format: :asciidoc)
 ```
 
 and the installed formats are listed with `ceradoc formats`. The parse API
-is also the seam for custom consumers: an organization with its own
-document model can read the CoreModel — as Ruby objects or through the
-mirror's JSON — and press it into its own outputs, extending the
+is also the seam for custom consumers: if your organization has its own
+document model, you can read the CoreModel — as Ruby objects or through
+the mirror's JSON — and press it into its own outputs, extending the
 architecture the way the architecture extends. Install the gem with
-`gem install ceradoc`: it brings the CoreModel hub, the AsciiDoc and
-Markdown fronts, the HTML and DOCX presses, and the ProseMirror mirror.
+`gem install ceradoc` from [RubyGems](https://rubygems.org/gems/ceradoc):
+it brings the CoreModel hub, the AsciiDoc and Markdown fronts, the HTML
+and DOCX presses, and the ProseMirror mirror.
 The former per-format gem names — `ceradoc-adoc`, `ceradoc-markdown`,
 `ceradoc-html`, `ceradoc-docx`, and `ceradoc-mirror` — remain on RubyGems
 as deprecated compatibility shims that depend on `ceradoc`. The core
@@ -228,16 +235,19 @@ begins with Coradoc's first release in January 2023 and continues through
 the absorption of reverse_adoc in May 2024 into the rename that settled
 the identity in November 2026; the legacy `coradoc` gems remain frozen on
 RubyGems and the current line is the one this announcement describes. The
-monorepo under the ceradoc organization carries the `ceradoc` gem, the
-compatibility shims, the Rust core, the round-trip harness and corpus, and
-the examples; the documentation, the getting-started guide, the architecture
-guide, and the round-trip guide are published on this site.
+monorepo under the [ceradoc organization](https://github.com/ceradoc)
+carries the `ceradoc` gem, the compatibility shims, the Rust core, the
+round-trip harness and corpus, and the examples; the [documentation](/guide/),
+the [getting-started guide](/guide/getting-started), the
+[architecture guide](/guide/architecture), and the
+[round-trip guide](/guide/round-trip) are published on this site.
 
-Ceradoc is developed in the open under the ceradoc organization. A
-document authored in either of the two dominant lightweight markup
-languages parses into one canonical model — and from that model, the
-pipeline chooses the output, because the seal is on the information, not
-on the format. Where a format cannot carry a construct, the library says
+Ceradoc is developed in the open in the
+[ceradoc-ruby repository](https://github.com/ceradoc/ceradoc-ruby). When
+you author in either of the two dominant lightweight markup languages,
+your document parses into one canonical model — and from that model, you
+choose the output, because the seal is on the information, not on the
+format. Where a format cannot carry a construct, the library says
 so, by entry in a feature matrix, by a catalogued divergence, or by a
 raised error; and where it can, the round trip is byte-stable, on every
 run, in both directions.
