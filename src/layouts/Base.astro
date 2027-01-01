@@ -4,11 +4,13 @@ import "../styles/global.css";
 interface Props {
   title: string;
   description?: string;
+  jsonLd?: Record<string, unknown>[] | Record<string, unknown>;
 }
 
 const {
   title,
   description = "Ceradoc — the seal of interoperable document information. Parse AsciiDoc, Markdown, HTML, DOCX, ODT, OSCAL, CHAM, LaTeX, reStructuredText and Selagraph, harmonize through a canonical CoreModel, and press faithful documents into any format.",
+  jsonLd,
 } = Astro.props;
 
 const links = [
@@ -48,6 +50,14 @@ function isActive(href: string) {
     {!isNotFound && <meta name="twitter:card" content="summary" />}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="theme-color" content="#181310" />
+    {
+      jsonLd && (
+        <script
+          type="application/ld+json"
+          set:html={JSON.stringify(jsonLd).replace(/</g, "\\u003c")}
+        />
+      )
+    }
     <script is:inline>
       (function () {
         try {

@@ -2,15 +2,102 @@
 import Base from "./Base.astro";
 
 interface Props {
-  frontmatter: { title?: string; description?: string };
+  frontmatter: {
+    title?: string;
+    description?: string;
+    date?: string | Date;
+    updated?: string | Date;
+    authors?: string[] | string;
+    image?: string;
+  };
 }
 
 const { frontmatter } = Astro.props;
+const site = Astro.site ?? new URL("https://www.ceradoc.org");
+const siteUrl = site.href.replace(/\/$/, "");
+const canonicalUrl = new URL(Astro.url.pathname, site).href;
+const pathname = Astro.url.pathname.replace(/\/$/, "") || "/";
+const isBlogPost = pathname.startsWith("/blog/") && pathname !== "/blog";
+
+function toIsoDate(value: string | Date | undefined): string | undefined {
+  if (!value) return undefined;
+  const toUtcOffset = (date: Date) =>
+    date.toISOString().replace(/\.\d{3}Z$/, "+00:00");
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    return toUtcOffset(value);
+  }
+  const raw = String(value);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return `${raw}T00:00:00+00:00`;
+  const parsed = new Date(raw);
+  return Number.isNaN(parsed.getTime()) ? raw : toUtcOffset(parsed);
+}
+
+function authorObjects(authors: string[] | string | undefined) {
+  const list = Array.isArray(authors) ? authors : authors ? [authors] : [];
+  const values = list.filter(
+    (name) => typeof name === "string" && name.trim().length > 0,
+  );
+  if (values.length === 0) {
+    return [{ "@type": "Organization", name: "Ceradoc", url: `${siteUrl}/about/` }];
+  }
+  return values.map((name) => ({
+    "@type": name === "Ceradoc" ? "Organization" : "Person",
+    name,
+    url: `${siteUrl}/about/`,
+  }));
+}
+
+const title = frontmatter.title;
+const description = frontmatter.description;
+const datePublished = toIsoDate(frontmatter.date);
+const dateModified = toIsoDate(frontmatter.updated) ?? datePublished;
+const imageUrl = frontmatter.image
+  ? new URL(frontmatter.image, site).href
+  : `${siteUrl}/favicon.svg`;
+const jsonLd: Record<string, unknown>[] | undefined =
+  isBlogPost && title && datePublished
+    ? [
+        {
+          "@context": "https://schema.org",
+          "@type": "BlogPosting",
+          headline: title,
+          description,
+          url: canonicalUrl,
+          mainEntityOfPage: { "@type": "WebPage", "@id": canonicalUrl },
+          datePublished,
+          dateModified,
+          author: authorObjects(frontmatter.authors),
+          publisher: {
+            "@type": "Organization",
+            name: "Ceradoc",
+            url: `${siteUrl}/`,
+            logo: { "@type": "ImageObject", url: `${siteUrl}/favicon.svg` },
+          },
+          image: [imageUrl],
+          inLanguage: "en",
+          isPartOf: {
+            "@type": "Blog",
+            name: "Ceradoc Blog",
+            url: `${siteUrl}/blog/`,
+          },
+        },
+        {
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: "Home", item: `${siteUrl}/` },
+            { "@type": "ListItem", position: 2, name: "Blog", item: `${siteUrl}/blog/` },
+            { "@type": "ListItem", position: 3, name: title, item: canonicalUrl },
+          ],
+        },
+      ]
+    : undefined;
 ---
 
 <Base
   title={frontmatter.title ? `${frontmatter.title} — Ceradoc` : "Ceradoc"}
   description={frontmatter.description}
+  jsonLd={jsonLd}
 >
   <main class="mx-auto max-w-3xl px-6 py-12">
     <article class="prose prose-invert prose-lg max-w-none">
